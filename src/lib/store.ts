@@ -13,7 +13,7 @@ interface UIState {
   setSettingsOpen: (o: boolean) => void;
   setSelectedDate: (d: string) => void;
   refreshToday: () => void;
-  showToast: (msg: string) => void;
+  showToast: (msg: string, ms?: number) => void;
 }
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
@@ -31,9 +31,9 @@ export const useUI = create<UIState>((set, get) => ({
     const t = todayISO();
     if (t !== get().today) set({ today: t, selectedDate: t });
   },
-  showToast: (msg) => {
+  showToast: (msg, ms = 2500) => {
     clearTimeout(toastTimer);
     set({ toast: msg });
-    toastTimer = setTimeout(() => set({ toast: null }), 2500);
+    toastTimer = setTimeout(() => set({ toast: null }), ms);
   },
 }));

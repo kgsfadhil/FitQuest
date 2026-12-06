@@ -39,3 +39,7 @@ export const formatDateShort = (s: string): string => {
   const d = parseISODate(s);
   return `${d.getDate()} ${BULAN[d.getMonth()]}`;
 };
+
+/** True kalau string berformat 'YYYY-MM-DD' dan tanggalnya benar-benar ada. */
+export const isISODate = (s: string): boolean =>
+  /^\d{4}-\d{2}-\d{2}$/.test(s) && toISODate(parseISODate(s)) === s;

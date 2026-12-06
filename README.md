@@ -9,7 +9,7 @@ PWA untuk iPhone yang mengubah program turun berat badan 30 hari menjadi misi ha
 - [x] Fase 1: fondasi, onboarding, misi harian, offline, deploy
 - [x] Fase 2: Mode Latihan
 - [x] Fase 3: gamifikasi dan karakter
-- [ ] Fase 4: progres, data, Shortcuts
+- [x] Fase 4: progres, data, Shortcuts
 
 ## Pengembangan
 

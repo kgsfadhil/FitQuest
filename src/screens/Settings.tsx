@@ -3,6 +3,7 @@ import { resetAll, saveProfile } from '../lib/db';
 import { useUI } from '../lib/store';
 import type { StoredProfile } from '../lib/types';
 import { DateField, NumField } from '../components/Field';
+import { DataSection, ShortcutsGuide } from '../components/DataSection';
 
 export default function Settings({ profile }: { profile: StoredProfile }) {
   const close = () => useUI.getState().setSettingsOpen(false);
@@ -58,7 +59,12 @@ export default function Settings({ profile }: { profile: StoredProfile }) {
           <DateField label="Tanggal mulai" value={p.startDate} onChange={(v) => set('startDate', v)} />
         </Section>
 
-        <p className="mt-2 px-1 text-xs text-gray-500">Export/import data dan panduan Shortcuts akan hadir di Fase 4.</p>
+        <Section title="Data">
+          <DataSection />
+        </Section>
+        <Section title="Apple Health">
+          <ShortcutsGuide />
+        </Section>
 
         <Section title="Zona bahaya">
           <button onClick={doReset} className="min-h-12 w-full px-4 text-left font-semibold text-pink">

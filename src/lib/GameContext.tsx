@@ -4,6 +4,7 @@ import { db } from './db';
 import { computeGame, type GameState } from './game';
 import { maxSeenStage, pendingEvents, type GameEvent } from './events';
 import { useUI } from './store';
+import { rapidLoss } from './progress';
 import type { StoredProfile } from './types';
 import { paramsFor } from '../data/character';
 import type { CharacterLook } from '../components/Character';
@@ -15,6 +16,8 @@ interface GameCtx {
   events: GameEvent[];
   look: CharacterLook;
   params: ReturnType<typeof paramsFor>;
+  /** Penurunan rata-rata berat per minggu kalau terlalu cepat (batasan kesehatan). */
+  rapidLossKg?: number;
 }
 
 const Ctx = createContext<GameCtx | null>(null);
@@ -36,6 +39,7 @@ export function GameProvider({ profile, children }: { profile: StoredProfile; ch
       events: pendingEvents(game, seen),
       look: { skin: profile.skinColor, outfit: profile.outfitColor, cosmetics: profile.equippedCosmetics },
       params: paramsFor(profile.startBodyType, stage),
+      rapidLossKg: rapidLoss(days, profile.startDate, today),
     };
   }, [profile, days, sets, seenRows, today]);
 

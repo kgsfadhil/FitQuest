@@ -13,9 +13,23 @@ import { fmtNum } from '../lib/format';
 import { resolveExercise, type Swaps } from '../lib/workout';
 import ExerciseAnim from '../components/ExerciseAnim';
 import HeroCard from '../components/HeroCard';
+import { useGame } from '../lib/GameContext';
+import { importFromClipboard } from '../lib/useShortcutImport';
+import { RAPID_LOSS_MESSAGE } from '../lib/progress';
 import { centerOf, useCelebrate } from '../lib/celebrate';
 
 const MAX_BACKFILL_DAYS = 2;
+
+function RapidLossBanner() {
+  const { rapidLossKg } = useGame();
+  if (rapidLossKg == null) return null;
+  return (
+    <div className="mb-3 rounded-2xl border border-amber/40 bg-amber/10 p-4 text-sm text-amber">
+      <div className="mb-1 font-bold">⚠️ Pelan-pelan saja</div>
+      {RAPID_LOSS_MESSAGE}
+    </div>
+  );
+}
 
 export default function Home({ profile }: { profile: StoredProfile }) {
   const { today, selectedDate, setSelectedDate } = useUI();
@@ -49,6 +63,8 @@ export default function Home({ profile }: { profile: StoredProfile }) {
           }
         />
 
+        <RapidLossBanner />
+
         <div className="mb-3 flex items-center justify-between rounded-2xl bg-panel px-1 py-1">
           <button
             disabled={!canPrev}
@@ -79,6 +95,13 @@ export default function Home({ profile }: { profile: StoredProfile }) {
         ) : (
           <DayView plan={plan} log={log} profile={profile} />
         )}
+
+        <button
+          onClick={() => void importFromClipboard()}
+          className="mt-4 min-h-11 w-full rounded-2xl border border-dashed border-line text-sm font-semibold text-gray-400"
+        >
+          📋 Tempel dari Shortcuts
+        </button>
       </div>
     </div>
   );
