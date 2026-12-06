@@ -62,13 +62,14 @@ export async function requestPersistence(): Promise<boolean> {
   return false;
 }
 
-/** Simpan satu set (unik per tanggal + sesi + gerakan + nomor set). */
+/** Simpan satu set (unik per tanggal + sesi + slot gerakan + nomor set). */
 export async function upsertSet(s: Omit<SetLog, 'id'>): Promise<void> {
+  const slot = s.slot ?? s.exercise;
   await db.transaction('rw', db.sets, async () => {
     const existing = await db.sets
-      .where('[exercise+date]')
-      .equals([s.exercise, s.date])
-      .filter((x) => x.session === s.session && x.setIndex === s.setIndex)
+      .where('date')
+      .equals(s.date)
+      .filter((x) => x.session === s.session && (x.slot ?? x.exercise) === slot && x.setIndex === s.setIndex)
       .first();
     if (existing?.id != null) await db.sets.update(existing.id, s);
     else await db.sets.add(s);

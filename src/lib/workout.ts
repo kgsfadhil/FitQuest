@@ -1,5 +1,6 @@
 import { EXERCISES, LIFT_SESSIONS, type Exercise, type SessionCode, type SessionPart } from '../data/program';
 import type { SetLog } from './types';
+import { ALTERNATIVES, type Alternative } from '../data/alternatives';
 import type { DayPlan } from './plan';
 
 export type RepUnit = 'reps' | 'dtk' | 'm';
@@ -21,8 +22,29 @@ export function parseTarget(reps: string): RepTarget {
 
 export const isLiftPart = (p: SessionPart) => LIFT_SESSIONS.includes(p.code);
 
-export const setsFor = (sets: SetLog[], session: SessionCode, exercise: string) =>
-  sets.filter((s) => s.session === session && s.exercise === exercise);
+/** Nama gerakan asli (slot) dari sebuah set. */
+export const slotOf = (s: SetLog) => s.slot ?? s.exercise;
+
+/** Set untuk satu slot gerakan, apa pun alternatif yang dipakai. */
+export const setsFor = (sets: SetLog[], session: SessionCode, slot: string) =>
+  sets.filter((s) => s.session === session && slotOf(s) === slot);
+
+export type Swaps = Record<string, string>;
+
+export const alternativesFor = (ex: Exercise): Alternative[] => ALTERNATIVES[ex.name] ?? [];
+
+export interface ResolvedExercise extends Exercise {
+  /** Nama gerakan asli di program. */
+  slot: string;
+  swapped: boolean;
+}
+
+/** Gerakan yang dipakai untuk slot ini, sesuai pilihan alternatif pengguna. */
+export function resolveExercise(ex: Exercise, swaps: Swaps = {}): ResolvedExercise {
+  const alt = alternativesFor(ex).find((a) => a.name === swaps[ex.name]);
+  if (!alt) return { ...ex, slot: ex.name, swapped: false };
+  return { ...ex, name: alt.name, reps: alt.reps ?? ex.reps, tips: alt.tips ?? ex.tips, slot: ex.name, swapped: true };
+}
 
 export function exerciseComplete(ex: Exercise, session: SessionCode, sets: SetLog[]): boolean {
   if (!ex.sets) return false;
@@ -43,9 +65,9 @@ export function sessionComplete(plan: DayPlan, sets: SetLog[], partsDone: string
 }
 
 /** Saran progresi: semua set mencapai batas atas repetisi. Hanya untuk gerakan berbasis repetisi. */
-export function shouldIncreaseWeight(ex: Exercise, session: SessionCode, sets: SetLog[]): boolean {
+export function shouldIncreaseWeight(ex: Exercise, session: SessionCode, sets: SetLog[], swaps: Swaps = {}): boolean {
   if (!ex.sets) return false;
-  const t = parseTarget(ex.reps);
+  const t = parseTarget(resolveExercise(ex, swaps).reps);
   if (t.unit !== 'reps') return false;
   const mine = setsFor(sets, session, ex.name).filter((s) => s.done);
   if (mine.length < ex.sets) return false;
@@ -61,7 +83,7 @@ export interface SessionSummary {
   suggestions: string[];
 }
 
-export function summarizeSession(plan: DayPlan, sets: SetLog[]): SessionSummary {
+export function summarizeSession(plan: DayPlan, sets: SetLog[], swaps: Swaps = {}): SessionSummary {
   let setsDone = 0;
   let setsTotal = 0;
   let volumeKg = 0;
@@ -70,13 +92,14 @@ export function summarizeSession(plan: DayPlan, sets: SetLog[]): SessionSummary 
     if (!isLiftPart(p)) continue;
     for (const ex of EXERCISES[p.code]) {
       setsTotal += ex.sets ?? 0;
-      const unit = parseTarget(ex.reps).unit;
+      const r = resolveExercise(ex, swaps);
+      const unit = parseTarget(r.reps).unit;
       for (const s of setsFor(sets, p.code, ex.name)) {
         if (!s.done || s.setIndex >= (ex.sets ?? 0)) continue;
         setsDone++;
         if (unit === 'reps' && s.weightKg && s.reps) volumeKg += s.weightKg * s.reps;
       }
-      if (shouldIncreaseWeight(ex, p.code, sets)) suggestions.push(ex.name);
+      if (shouldIncreaseWeight(ex, p.code, sets, swaps)) suggestions.push(r.name);
     }
   }
   return { setsDone, setsTotal, volumeKg: Math.round(volumeKg * 10) / 10, suggestions };

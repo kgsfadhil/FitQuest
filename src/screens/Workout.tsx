@@ -17,6 +17,9 @@ import {
   isLiftPart,
   nextPhaseStart,
   parseTarget,
+  resolveExercise,
+  type ResolvedExercise,
+  type Swaps,
   partComplete,
   PROGRESSION_TEXT,
   setsFor,
@@ -27,6 +30,7 @@ import { elapsedMs, useTimers, watchKey } from '../lib/timers';
 import { useNow } from '../lib/useNow';
 import { fmtNum, parseDecimal } from '../lib/format';
 import { unlockAudio } from '../lib/audio';
+import SwapSheet from '../components/SwapSheet';
 
 type LiftCode = SetLog['session'];
 
@@ -47,7 +51,7 @@ export default function Workout({ profile }: { profile: StoredProfile }) {
         ) : plan.isRest ? (
           <RestDay plan={plan} />
         ) : (
-          <Session plan={plan} />
+          <Session plan={plan} swaps={profile.exerciseSwaps ?? {}} />
         )}
       </div>
     </div>
@@ -79,14 +83,14 @@ function RestDay({ plan }: { plan: DayPlan }) {
   );
 }
 
-function Session({ plan }: { plan: DayPlan }) {
+function Session({ plan, swaps }: { plan: DayPlan; swaps: Swaps }) {
   const date = plan.date;
   const showToast = useUI((s) => s.showToast);
   const log = useLiveQuery(() => db.days.get(date).then((d) => d ?? emptyDayLog(date)), [date]);
   const sets = useLiveQuery(() => db.sets.where('date').equals(date).toArray(), [date]);
   const exerciseNames = useMemo(
-    () => [...new Set(plan.parts.filter(isLiftPart).flatMap((p) => EXERCISES[p.code].map((e) => e.name)))],
-    [plan],
+    () => [...new Set(plan.parts.filter(isLiftPart).flatMap((p) => EXERCISES[p.code].map((e) => resolveExercise(e, swaps).name)))],
+    [plan, swaps],
   );
   const last = useLiveQuery(
     async () => Object.fromEntries(await Promise.all(exerciseNames.map(async (n) => [n, await lastSetsBefore(n, date)] as const))),
@@ -159,11 +163,13 @@ function Session({ plan }: { plan: DayPlan }) {
                   return (
                     <ExerciseCard
                       key={key}
-                      ex={ex}
+                      slotEx={ex}
+                      ex={resolveExercise(ex, swaps)}
+                      swaps={swaps}
                       session={p.code as LiftCode}
                       date={date}
                       sets={setsFor(sets, p.code, ex.name)}
-                      last={last[ex.name] ?? []}
+                      last={last[resolveExercise(ex, swaps).name] ?? []}
                       open={currentOpen === key}
                       onToggle={() => setOpenKey(currentOpen === key ? null : key)}
                       onChanged={afterChange}
@@ -174,9 +180,9 @@ function Session({ plan }: { plan: DayPlan }) {
               </div>
             </>
           ) : p.code === 'CARDIO' ? (
-            <CardioCard part={p} date={date} done={partsDone.includes('CARDIO')} onDone={(d) => togglePart('CARDIO', d)} />
+            <CardioCard part={p} date={date} swaps={swaps} done={partsDone.includes('CARDIO')} onDone={(d) => togglePart('CARDIO', d)} />
           ) : p.code === 'HIIT' ? (
-            <HiitCard date={date} done={partsDone.includes('HIIT')} onDone={(d) => togglePart('HIIT', d)} />
+            <HiitCard date={date} swaps={swaps} done={partsDone.includes('HIIT')} onDone={(d) => togglePart('HIIT', d)} />
           ) : (
             <BebasCard done={partsDone.includes('BEBAS')} onDone={(d) => togglePart('BEBAS', d)} />
           )}
@@ -187,7 +193,7 @@ function Session({ plan }: { plan: DayPlan }) {
         Selesaikan Sesi
       </button>
 
-      {summaryOpen && <SummarySheet plan={plan} sets={sets} log={log} onClose={() => setSummaryOpen(false)} />}
+      {summaryOpen && <SummarySheet plan={plan} sets={sets} log={log} swaps={swaps} onClose={() => setSummaryOpen(false)} />}
     </>
   );
 }
@@ -195,7 +201,9 @@ function Session({ plan }: { plan: DayPlan }) {
 // ---------- Gerakan beban ----------
 
 function ExerciseCard(props: {
-  ex: Exercise;
+  slotEx: Exercise;
+  ex: ResolvedExercise;
+  swaps: Swaps;
   session: LiftCode;
   date: string;
   sets: SetLog[];
@@ -205,12 +213,13 @@ function ExerciseCard(props: {
   onChanged: () => Promise<void>;
   onExerciseDone: () => void;
 }) {
-  const { ex, session, date, sets, last, open, onToggle } = props;
+  const { slotEx, ex, swaps, session, date, sets, last, open, onToggle } = props;
+  const [swapOpen, setSwapOpen] = useState(false);
   const n = ex.sets ?? 0;
   const doneCount = sets.filter((s) => s.done && s.setIndex < n).length;
   const complete = doneCount >= n;
   const target = parseTarget(ex.reps);
-  const suggest = shouldIncreaseWeight(ex, session, sets);
+  const suggest = shouldIncreaseWeight(slotEx, session, sets, swaps);
   const lastTop = last.length ? last.reduce((a, b) => ((b.weightKg ?? 0) > (a.weightKg ?? 0) ? b : a)) : null;
 
   return (
@@ -228,6 +237,7 @@ function ExerciseCard(props: {
           <div className="text-xs text-gray-400">
             {n} × {ex.reps} · istirahat {ex.restSec} dtk
           </div>
+          {ex.swapped && <div className="text-[11px] text-amber">🔄 pengganti {slotEx.name}</div>}
         </div>
         <span className="text-gray-500">{open ? '▲' : '▼'}</span>
       </button>
@@ -235,6 +245,9 @@ function ExerciseCard(props: {
       {open && (
         <div className="border-t border-line px-3 pt-2 pb-3">
           {ex.tips && <p className="mb-2 text-sm text-gray-300">💡 {ex.tips}</p>}
+          <button onClick={() => setSwapOpen(true)} className="mb-2 min-h-11 rounded-xl bg-bg px-3 text-sm font-semibold text-amber">
+            🔄 Alat tidak ada? Ganti gerakan
+          </button>
           {lastTop && (
             <p className="mb-2 text-xs text-gray-500">
               Terakhir ({formatDateShort(lastTop.date)}): {last.map((s) => `${s.weightKg != null ? `${fmtNum(s.weightKg)} kg × ` : ''}${s.reps ?? '–'}`).join(', ')}
@@ -249,7 +262,7 @@ function ExerciseCard(props: {
           <div className="space-y-1.5">
             {Array.from({ length: n }, (_, i) => (
               <SetRow
-                key={`${date}:${i}`}
+                key={`${date}:${ex.name}:${i}`}
                 index={i}
                 {...props}
                 saved={sets.find((s) => s.setIndex === i)}
@@ -263,6 +276,7 @@ function ExerciseCard(props: {
           {suggest && <p className="mt-3 rounded-xl bg-lime/10 px-3 py-2 text-sm font-semibold text-lime">📈 {PROGRESSION_TEXT}</p>}
         </div>
       )}
+      {swapOpen && <SwapSheet slot={slotEx} swaps={swaps} onClose={() => setSwapOpen(false)} />}
     </div>
   );
 }
@@ -281,7 +295,7 @@ function SetRow({
   onExerciseDone,
 }: {
   index: number;
-  ex: Exercise;
+  ex: ResolvedExercise;
   session: LiftCode;
   date: string;
   saved?: SetLog;
@@ -310,7 +324,9 @@ function SetRow({
   };
 
   const persist = async (doneNext: boolean) => {
-    await upsertSet({ date, session, exercise: ex.name, setIndex: index, done: doneNext, ...values() });
+    // Set yang sudah dicentang tetap atas nama gerakan yang dipakai saat itu
+    const exercise = saved?.done ? saved.exercise : ex.name;
+    await upsertSet({ date, session, exercise, slot: ex.slot, setIndex: index, done: doneNext, ...values() });
   };
 
   const toggle = async () => {
@@ -419,7 +435,8 @@ function DoneButton({ done, onDone, label = 'Selesai' }: { done: boolean; onDone
   );
 }
 
-function CardioCard({ part, date, done, onDone }: { part: SessionPart; date: string; done: boolean; onDone: (d: boolean) => void }) {
+function CardioCard({ part, date, swaps, done, onDone }: { part: SessionPart; date: string; swaps: Swaps; done: boolean; onDone: (d: boolean) => void }) {
+  const [swapOpen, setSwapOpen] = useState(false);
   const key = watchKey(date, 'CARDIO');
   const targetSec = (part.minutes ?? 30) * 60;
   const w = useTimers((s) => s.watches[key]);
@@ -428,7 +445,7 @@ function CardioCard({ part, date, done, onDone }: { part: SessionPart; date: str
   const now = useNow(running);
   const sec = elapsedMs(w, now) / 1000;
   const pct = Math.min(100, (sec / targetSec) * 100);
-  const ex = EXERCISES.CARDIO[0];
+  const ex = resolveExercise(EXERCISES.CARDIO[0], swaps);
 
   return (
     <Card>
@@ -436,6 +453,8 @@ function CardioCard({ part, date, done, onDone }: { part: SessionPart; date: str
       <h3 className="text-lg font-bold text-white">{describePart(part)}</h3>
       <p className="text-sm text-gray-400">{ex.name}</p>
       <p className="mt-1 text-sm text-gray-300">💡 {ex.tips}</p>
+      <SwapLink onClick={() => setSwapOpen(true)} />
+      {swapOpen && <SwapSheet slot={EXERCISES.CARDIO[0]} swaps={swaps} onClose={() => setSwapOpen(false)} />}
       <div className="mt-4 text-center">
         <div className={`text-6xl font-extrabold tabular-nums ${sec >= targetSec ? 'text-lime' : 'text-white'}`}>{fmtClock(sec)}</div>
         <div className="text-sm text-gray-400">target {fmtClock(targetSec)}</div>
@@ -473,7 +492,8 @@ const HIIT_COLORS: Record<string, string> = {
   done: 'text-lime',
 };
 
-function HiitCard({ date, done, onDone }: { date: string; done: boolean; onDone: (d: boolean) => void }) {
+function HiitCard({ date, swaps, done, onDone }: { date: string; swaps: Swaps; done: boolean; onDone: (d: boolean) => void }) {
+  const [swapOpen, setSwapOpen] = useState(false);
   const key = watchKey(date, 'HIIT');
   const w = useTimers((s) => s.watches[key]);
   const { startWatch, pauseWatch, resetWatch, seekWatch } = useTimers.getState();
@@ -481,7 +501,7 @@ function HiitCard({ date, done, onDone }: { date: string; done: boolean; onDone:
   const now = useNow(running);
   const sec = Math.min(HIIT_TOTAL_SEC, elapsedMs(w, now) / 1000);
   const st = hiitState(sec);
-  const ex = EXERCISES.HIIT[0];
+  const ex = resolveExercise(EXERCISES.HIIT[0], swaps);
   const phasePct = st.phase.sec ? ((st.phase.sec - st.remainingSec) / st.phase.sec) * 100 : 100;
 
   return (
@@ -491,6 +511,8 @@ function HiitCard({ date, done, onDone }: { date: string; done: boolean; onDone:
       <p className="text-sm text-gray-400">
         {HIIT_ROUNDS} × (30 dtk cepat + 90 dtk pelan) · {ex.tips}
       </p>
+      <SwapLink onClick={() => setSwapOpen(true)} label="Ganti alat" />
+      {swapOpen && <SwapSheet slot={EXERCISES.HIIT[0]} swaps={swaps} onClose={() => setSwapOpen(false)} />}
       <div className="mt-4 text-center">
         <div className={`text-2xl font-extrabold ${HIIT_COLORS[st.phase.kind]}`}>{st.phase.label}</div>
         <div className="text-6xl font-extrabold tabular-nums text-white">{fmtClock(st.remainingSec)}</div>
@@ -538,6 +560,14 @@ function HiitCard({ date, done, onDone }: { date: string; done: boolean; onDone:
   );
 }
 
+function SwapLink({ onClick, label = 'Alat tidak ada? Ganti' }: { onClick: () => void; label?: string }) {
+  return (
+    <button onClick={onClick} className="mt-2 min-h-11 rounded-xl bg-bg px-3 text-sm font-semibold text-amber">
+      🔄 {label}
+    </button>
+  );
+}
+
 function BebasCard({ done, onDone }: { done: boolean; onDone: (d: boolean) => void }) {
   const ex = EXERCISES.BEBAS[0];
   return (
@@ -552,8 +582,8 @@ function BebasCard({ done, onDone }: { done: boolean; onDone: (d: boolean) => vo
 
 // ---------- Ringkasan ----------
 
-function SummarySheet({ plan, sets, log, onClose }: { plan: DayPlan; sets: SetLog[]; log: DayLog; onClose: () => void }) {
-  const s = summarizeSession(plan, sets);
+function SummarySheet({ plan, sets, log, swaps, onClose }: { plan: DayPlan; sets: SetLog[]; log: DayLog; swaps: Swaps; onClose: () => void }) {
+  const s = summarizeSession(plan, sets, swaps);
   const partsDone = log.partsDone ?? [];
   const missing = plan.parts.filter((p) => !partComplete(p, sets, partsDone));
   const hasLift = plan.parts.some(isLiftPart);

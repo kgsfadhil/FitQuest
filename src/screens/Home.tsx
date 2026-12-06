@@ -10,6 +10,7 @@ import { summarizeDay, WATER_GLASS_ML, type Mission, type MissionId } from '../l
 import { emptyDayLog, type DayLog, type StoredProfile } from '../lib/types';
 import { EXERCISES, PROGRAM_DAYS } from '../data/program';
 import { fmtNum } from '../lib/format';
+import { resolveExercise, type Swaps } from '../lib/workout';
 
 const MAX_BACKFILL_DAYS = 2;
 
@@ -142,7 +143,7 @@ function DayView({ plan, log, profile, isPast }: { plan: DayPlan; log: DayLog; p
         {summary.perfect && <p className="mt-2 text-sm font-semibold text-lime">🔥 Hari sempurna! +20 XP bonus</p>}
       </div>
 
-      <PlanCard plan={plan} />
+      <PlanCard plan={plan} swaps={profile.exerciseSwaps ?? {}} />
 
       <h2 className="mt-5 mb-2 px-1 text-sm font-bold uppercase tracking-wider text-gray-400">Misi</h2>
       <ul className="space-y-2">
@@ -173,7 +174,7 @@ function DayView({ plan, log, profile, isPast }: { plan: DayPlan; log: DayLog; p
   );
 }
 
-function PlanCard({ plan }: { plan: DayPlan }) {
+function PlanCard({ plan, swaps }: { plan: DayPlan; swaps: Swaps }) {
   const [open, setOpen] = useState(false);
   const setTab = useUI((s) => s.setTab);
   return (
@@ -204,7 +205,7 @@ function PlanCard({ plan }: { plan: DayPlan }) {
             <div key={i}>
               <div className="text-xs font-bold text-gray-400">{p.code}</div>
               <ul className="mt-1 divide-y divide-line rounded-xl bg-bg/60">
-                {EXERCISES[p.code].map((e) => (
+                {EXERCISES[p.code].map((slot) => resolveExercise(slot, swaps)).map((e) => (
                   <li key={e.name} className="px-3 py-2">
                     <div className="flex justify-between gap-2 text-sm">
                       <span className="font-semibold text-white">{e.name}</span>

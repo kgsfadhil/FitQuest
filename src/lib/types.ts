@@ -16,6 +16,8 @@ export interface Profile {
   proteinG: number;
   waterMl: number;
   sleepMinH: number;
+  /** Gerakan pengganti pilihan pengguna: nama gerakan asli → nama alternatif. */
+  exerciseSwaps?: Record<string, string>;
 }
 
 export interface StoredProfile extends Profile {
@@ -44,7 +46,9 @@ export interface SetLog {
   id?: number;
   date: string;
   session: 'FBA' | 'FBB' | 'FBC' | 'UPPER' | 'LOWER' | 'CORE';
-  exercise: string;
+  exercise: string; // gerakan yang benar-benar dilakukan
+  /** Nama gerakan asli di program kalau diganti alternatif (kosong = sama dengan exercise). */
+  slot?: string;
   setIndex: number;
   weightKg?: number;
   reps?: number;

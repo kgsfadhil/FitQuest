@@ -70,3 +70,37 @@ describe('HIIT', () => {
     expect(fmtClock(4.2)).toBe('0:05');
   });
 });
+
+import { ALTERNATIVES } from '../data/alternatives';
+import { resolveExercise } from './workout';
+
+describe('gerakan alternatif', () => {
+  const allExercises = Object.values(EXERCISES).flat();
+  it('setiap kunci alternatif cocok dengan gerakan di program', () => {
+    const names = new Set(allExercises.map((e) => e.name));
+    Object.keys(ALTERNATIVES).forEach((k) => expect(names.has(k), k).toBe(true));
+  });
+  it('setiap gerakan beban, cardio, dan HIIT punya minimal 2 alternatif', () => {
+    allExercises.filter((e) => e.sets || /treadmill|rowing/.test(e.name)).forEach((e) => expect((ALTERNATIVES[e.name] ?? []).length, e.name).toBeGreaterThanOrEqual(2));
+  });
+  it('resolveExercise memakai nama, reps, dan tips alternatif tapi tetap set & istirahat program', () => {
+    const lat = EXERCISES.FBA[1];
+    const r = resolveExercise(lat, { 'Lat Pulldown': 'Pull-up negatif' });
+    expect(r).toMatchObject({ name: 'Pull-up negatif', reps: '5–8', sets: 3, restSec: 90, slot: 'Lat Pulldown', swapped: true });
+    expect(resolveExercise(lat, {}).swapped).toBe(false);
+    expect(resolveExercise(lat, { 'Lat Pulldown': 'Nama Asing' }).name).toBe('Lat Pulldown');
+  });
+  it('slot tetap selesai walau set memakai alternatif (termasuk ganti di tengah sesi)', () => {
+    const d = '2026-12-10'; // FBA
+    const sets = fullSets(d, 'FBA').map((s) =>
+      s.exercise === 'Lat Pulldown' && s.setIndex > 0 ? { ...s, exercise: 'Inverted Row (bar / Smith)', slot: 'Lat Pulldown' } : s,
+    );
+    expect(sessionComplete(plan(d), sets, [])).toBe(true);
+  });
+  it('ganti alternatif tidak mengubah volume kalau satuannya tetap repetisi', () => {
+    const d = '2026-12-10';
+    const base = summarizeSession(plan(d), fullSets(d, 'FBA', 10, 20)).volumeKg;
+    const swapped = summarizeSession(plan(d), fullSets(d, 'FBA', 10, 20), { 'Seated Cable Row': 'One-arm Dumbbell Row' }).volumeKg;
+    expect(swapped).toBe(base);
+  });
+});
