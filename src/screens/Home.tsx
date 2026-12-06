@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import Header from '../components/Header';
 import NumberSheet, { type NumberField } from '../components/NumberSheet';
@@ -12,6 +12,8 @@ import { EXERCISES, PROGRAM_DAYS } from '../data/program';
 import { fmtNum } from '../lib/format';
 import { resolveExercise, type Swaps } from '../lib/workout';
 import ExerciseAnim from '../components/ExerciseAnim';
+import HeroCard from '../components/HeroCard';
+import { centerOf, useCelebrate } from '../lib/celebrate';
 
 const MAX_BACKFILL_DAYS = 2;
 
@@ -32,9 +34,21 @@ export default function Home({ profile }: { profile: StoredProfile }) {
 
   return (
     <div className="pb-6">
-      <Header title={profile.characterName || 'FitQuest'} subtitle={subtitle} />
+      <Header title="Misi" subtitle={subtitle} />
 
       <div className="px-4">
+        <HeroCard
+          name={profile.characterName}
+          daily={
+            plan
+              ? (() => {
+                  const s = summarizeDay(plan, log, profile);
+                  return { label: back === 0 ? 'Hari ini' : formatDateShortLabel(back), xp: s.xp, maxXp: s.maxXp, done: s.doneCount, total: s.total, perfect: s.perfect };
+                })()
+              : undefined
+          }
+        />
+
         <div className="mb-3 flex items-center justify-between rounded-2xl bg-panel px-1 py-1">
           <button
             disabled={!canPrev}
@@ -63,12 +77,14 @@ export default function Home({ profile }: { profile: StoredProfile }) {
         {!plan ? (
           <NotStarted startDate={profile.startDate} today={today} />
         ) : (
-          <DayView plan={plan} log={log} profile={profile} isPast={back > 0} />
+          <DayView plan={plan} log={log} profile={profile} />
         )}
       </div>
     </div>
   );
 }
+
+const formatDateShortLabel = (back: number) => (back === 1 ? 'Kemarin' : `${back} hari lalu`);
 
 function NotStarted({ startDate, today }: { startDate: string; today: string }) {
   const n = diffDays(today, startDate);
@@ -81,12 +97,12 @@ function NotStarted({ startDate, today }: { startDate: string; today: string }) 
   );
 }
 
-function DayView({ plan, log, profile, isPast }: { plan: DayPlan; log: DayLog; profile: StoredProfile; isPast: boolean }) {
+function DayView({ plan, log, profile }: { plan: DayPlan; log: DayLog; profile: StoredProfile }) {
   const summary = summarizeDay(plan, log, profile);
   const [sheet, setSheet] = useState<{ id: MissionId; field: NumberField } | null>(null);
-  const showToast = useUI((s) => s.showToast);
   const setTab = useUI((s) => s.setTab);
-  const pct = Math.round((summary.xp / summary.maxXp) * 100);
+  const celebrate = useCelebrate((s) => s.celebrate);
+  const tapPos = useRef<{ x: number; y: number } | undefined>(undefined);
 
   const open = (m: Mission) => {
     const fields: Partial<Record<MissionId, NumberField>> = {
@@ -107,7 +123,7 @@ function DayView({ plan, log, profile, isPast }: { plan: DayPlan; log: DayLog; p
       await updateDay(plan.date, { mainMissionDone: !log.mainMissionDone });
     }
     if (m.id === 'noSugar') await updateDay(plan.date, { noSugaryDrink: !log.noSugaryDrink });
-    if (!m.done) showToast(`Misi selesai! +${m.baseXp} XP`);
+    if (!m.done) celebrate(m.baseXp, tapPos.current);
   };
 
   const keyFor: Partial<Record<MissionId, keyof DayLog>> = {
@@ -121,29 +137,6 @@ function DayView({ plan, log, profile, isPast }: { plan: DayPlan; log: DayLog; p
 
   return (
     <>
-      {/* Ringkasan XP hari ini */}
-      <div className="mb-3 rounded-3xl bg-panel p-4 glow">
-        <div className="flex items-end justify-between">
-          <div>
-            <div className="text-xs font-semibold uppercase tracking-wider text-gray-400">XP {isPast ? 'hari itu' : 'hari ini'}</div>
-            <div className="text-3xl font-extrabold text-neon text-glow">
-              {summary.xp}
-              <span className="text-base font-semibold text-gray-500"> / {summary.maxXp}</span>
-            </div>
-          </div>
-          <div className="text-right">
-            <div className="text-2xl font-bold text-white">
-              {summary.doneCount}/{summary.total}
-            </div>
-            <div className="text-xs text-gray-400">misi selesai</div>
-          </div>
-        </div>
-        <div className="mt-3 h-3 overflow-hidden rounded-full bg-bg">
-          <div className="h-full rounded-full bg-gradient-to-r from-neon to-lime transition-all duration-500" style={{ width: `${pct}%` }} />
-        </div>
-        {summary.perfect && <p className="mt-2 text-sm font-semibold text-lime">🔥 Hari sempurna! +20 XP bonus</p>}
-      </div>
-
       <PlanCard plan={plan} swaps={profile.exerciseSwaps ?? {}} />
 
       <h2 className="mt-5 mb-2 px-1 text-sm font-bold uppercase tracking-wider text-gray-400">Misi</h2>
@@ -152,7 +145,15 @@ function DayView({ plan, log, profile, isPast }: { plan: DayPlan; log: DayLog; p
           m.kind === 'water' ? (
             <WaterRow key={m.id} mission={m} log={log} glasses={Math.round(profile.waterMl / WATER_GLASS_ML)} date={plan.date} />
           ) : (
-            <MissionRow key={m.id} mission={m} onTap={() => (m.kind === 'check' ? toggle(m) : open(m))} />
+            <MissionRow
+              key={m.id}
+              mission={m}
+              onTap={(el) => {
+                tapPos.current = centerOf(el);
+                if (m.kind === 'check') void toggle(m);
+                else open(m);
+              }}
+            />
           ),
         )}
       </ul>
@@ -167,7 +168,7 @@ function DayView({ plan, log, profile, isPast }: { plan: DayPlan; log: DayLog; p
             const after = summarizeDay(plan, { ...log, [key]: v }, profile).missions.find((x) => x.id === sheet.id)!;
             await updateDay(plan.date, { [key]: v } as Partial<DayLog>);
             setSheet(null);
-            if (!m.done && after.done) showToast(`Misi selesai! +${after.earnedXp} XP`);
+            if (!m.done && after.done) celebrate(after.earnedXp, tapPos.current);
           }}
         />
       )}
@@ -247,10 +248,10 @@ function XpBadge({ m }: { m: Mission }) {
   );
 }
 
-function MissionRow({ mission: m, onTap }: { mission: Mission; onTap: () => void }) {
+function MissionRow({ mission: m, onTap }: { mission: Mission; onTap: (el: Element) => void }) {
   return (
     <li>
-      <button onClick={onTap} className="flex min-h-14 w-full items-center gap-3 rounded-2xl bg-panel px-3 py-2.5 text-left active:bg-panel2">
+      <button onClick={(e) => onTap(e.currentTarget)} className="flex min-h-14 w-full items-center gap-3 rounded-2xl bg-panel px-3 py-2.5 text-left active:bg-panel2">
         <Check done={m.done} />
         <div className="min-w-0 flex-1">
           <div className={`font-semibold ${m.done ? 'text-gray-300' : 'text-white'}`}>{m.title}</div>
@@ -268,13 +269,13 @@ function MissionRow({ mission: m, onTap }: { mission: Mission; onTap: () => void
 
 function WaterRow({ mission: m, log, glasses, date }: { mission: Mission; log: DayLog; glasses: number; date: string }) {
   const filled = Math.round(log.waterMl / WATER_GLASS_ML);
-  const showToast = useUI((s) => s.showToast);
-  const tap = async (i: number) => {
+  const celebrate = useCelebrate((s) => s.celebrate);
+  const tap = async (i: number, el: Element) => {
     // Ketuk gelas berikutnya untuk +250 ml; ketuk gelas terakhir yang terisi untuk membatalkan
     const next = i < filled ? (i === filled - 1 ? filled - 1 : filled) : filled + 1;
     const ml = Math.min(next, glasses) * WATER_GLASS_ML;
     await updateDay(date, { waterMl: ml });
-    if (!m.done && next >= glasses) showToast(`Misi selesai! +${m.baseXp} XP`);
+    if (!m.done && next >= glasses) celebrate(m.baseXp, centerOf(el));
   };
   return (
     <li className="rounded-2xl bg-panel px-3 py-2.5">
@@ -292,7 +293,7 @@ function WaterRow({ mission: m, log, glasses, date }: { mission: Mission; log: D
         {Array.from({ length: glasses }, (_, i) => (
           <button
             key={i}
-            onClick={() => tap(i)}
+            onClick={(e) => tap(i, e.currentTarget)}
             className={`flex h-11 items-center justify-center rounded-lg text-xl transition ${i < filled ? 'bg-neon/20' : 'bg-bg opacity-40 grayscale'}`}
             aria-label={`Gelas ${i + 1}`}
           >

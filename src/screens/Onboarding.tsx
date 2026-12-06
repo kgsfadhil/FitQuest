@@ -5,13 +5,17 @@ import type { Profile } from '../lib/types';
 import { DateField, NumField } from '../components/Field';
 import { isStandalone } from '../lib/pwa';
 import { formatDateLong } from '../lib/dates';
+import Character from '../components/Character';
+import { BodyTypePicker, Swatches } from '../components/LookEditor';
+import { OUTFIT_COLORS, SKIN_COLORS, paramsFor } from '../data/character';
 
 export default function Onboarding() {
   const [step, setStep] = useState(0);
   const [p, setP] = useState<Profile>({ ...DEFAULT_PROFILE });
   const set = <K extends keyof Profile>(k: K, v: Profile[K]) => setP((x) => ({ ...x, [k]: v }));
   const standalone = isStandalone();
-  const steps = 4;
+  const steps = 6;
+  const look = { skin: p.skinColor, outfit: p.outfitColor, cosmetics: [] };
 
   const finish = async () => {
     await saveProfile({ ...p, characterName: p.characterName.trim() || 'Pahlawan', onboardedAt: new Date().toISOString() });
@@ -40,6 +44,7 @@ export default function Onboarding() {
 
         {step === 1 && (
           <div>
+            <Character params={paramsFor(p.startBodyType, 1)} look={look} className="mx-auto -mt-2 h-48" />
             <h2 className="text-2xl font-bold text-white">Kasih nama karaktermu</h2>
             <p className="mt-1 text-gray-400">Dia akan tumbuh bareng kamu. Bisa diganti nanti.</p>
             <input
@@ -56,6 +61,25 @@ export default function Onboarding() {
 
         {step === 2 && (
           <div>
+            <h2 className="text-2xl font-bold text-white">Tipe badan awal</h2>
+            <p className="mt-1 mb-4 text-gray-400">Karakter naik tahap karena konsistensi latihan, bukan angka timbangan. Tahap 4 dan 5 sama untuk dua tipe.</p>
+            <BodyTypePicker value={p.startBodyType} onChange={(v) => set('startBodyType', v)} look={look} />
+          </div>
+        )}
+
+        {step === 3 && (
+          <div>
+            <h2 className="text-2xl font-bold text-white">Warna {p.characterName.trim() || 'karaktermu'}</h2>
+            <Character params={paramsFor(p.startBodyType, 1)} look={look} className="mx-auto my-2 h-56" />
+            <div className="space-y-4 rounded-3xl bg-panel p-4">
+              <Swatches label="Warna kulit" colors={SKIN_COLORS} value={p.skinColor} onChange={(c) => set('skinColor', c)} />
+              <Swatches label="Warna baju" colors={OUTFIT_COLORS} value={p.outfitColor} onChange={(c) => set('outfitColor', c)} />
+            </div>
+          </div>
+        )}
+
+        {step === 4 && (
+          <div>
             <h2 className="text-2xl font-bold text-white">Cek profilmu</h2>
             <p className="mt-1 text-gray-400">Sudah terisi dari rencana. Ubah kalau perlu.</p>
             <div className="mt-5 divide-y divide-line rounded-2xl bg-panel">
@@ -69,7 +93,7 @@ export default function Onboarding() {
           </div>
         )}
 
-        {step === 3 && (
+        {step === 5 && (
           <div>
             <h2 className="text-2xl font-bold text-white">Satu hal penting 📲</h2>
             {!standalone ? (

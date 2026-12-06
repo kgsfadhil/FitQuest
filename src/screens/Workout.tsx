@@ -32,6 +32,7 @@ import { fmtNum, parseDecimal } from '../lib/format';
 import { unlockAudio } from '../lib/audio';
 import SwapSheet from '../components/SwapSheet';
 import ExerciseAnim from '../components/ExerciseAnim';
+import { centerOf, useCelebrate } from '../lib/celebrate';
 
 type LiftCode = SetLog['session'];
 
@@ -65,16 +66,17 @@ function Card({ children, className = '' }: { children: React.ReactNode; classNa
 
 function RestDay({ plan }: { plan: DayPlan }) {
   const log = useLiveQuery(() => db.days.get(plan.date), [plan.date]) ?? emptyDayLog(plan.date);
-  const showToast = useUI((s) => s.showToast);
+  const celebrate = useCelebrate((s) => s.celebrate);
   return (
     <Card className="text-center">
       <ExerciseAnim name={EXERCISES.REST[0].name} className="mx-auto h-32 w-full rounded-xl bg-bg" />
       <h2 className="mt-3 text-xl font-bold text-white">Hari Rest 🌿</h2>
       <p className="mt-1 text-sm text-gray-400">Otot tumbuh saat istirahat. Misi hari ini: jalan santai 20 menit + peregangan 10 menit.</p>
       <button
-        onClick={async () => {
+        onClick={async (e) => {
+          const pos = centerOf(e.currentTarget);
           await updateDay(plan.date, { mainMissionDone: !log.mainMissionDone });
-          if (!log.mainMissionDone) showToast('Misi rest selesai! +30 XP');
+          if (!log.mainMissionDone) celebrate(30, pos);
         }}
         className={`mt-4 min-h-12 w-full rounded-2xl font-bold ${log.mainMissionDone ? 'bg-lime/15 text-lime' : 'bg-lime text-bg'}`}
       >
@@ -86,7 +88,7 @@ function RestDay({ plan }: { plan: DayPlan }) {
 
 function Session({ plan, swaps }: { plan: DayPlan; swaps: Swaps }) {
   const date = plan.date;
-  const showToast = useUI((s) => s.showToast);
+  const celebrate = useCelebrate((s) => s.celebrate);
   const log = useLiveQuery(() => db.days.get(date).then((d) => d ?? emptyDayLog(date)), [date]);
   const sets = useLiveQuery(() => db.sets.where('date').equals(date).toArray(), [date]);
   const exerciseNames = useMemo(
@@ -110,7 +112,7 @@ function Session({ plan, swaps }: { plan: DayPlan; swaps: Swaps }) {
 
   const afterChange = async () => {
     if (await syncMainMission(plan)) {
-      showToast('Misi utama selesai! +50 XP');
+      celebrate(50);
       setSummaryOpen(true);
     }
   };
