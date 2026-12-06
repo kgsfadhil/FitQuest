@@ -1,35 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <radialGradient id="bg" cx="50%" cy="40%" r="70%">
-      <stop offset="0" stop-color="#1e1e35"/>
-      <stop offset="1" stop-color="#0b0b14"/>
-    </radialGradient>
-  </defs>
-  <rect width="512" height="512" fill="url(#bg)"/>
-  <circle cx="256" cy="270" r="200" fill="none" stroke="#22d3ee" stroke-width="10" opacity="0.35"/>
-  <!-- leher & kaos -->
-  <path d="M170 512 C175 440 210 410 256 410 C302 410 337 440 342 512 Z" fill="#22d3ee"/>
-  <rect x="232" y="350" width="48" height="70" rx="20" fill="#c98f52"/>
-  <!-- telinga -->
-  <ellipse cx="158" cy="262" rx="20" ry="30" fill="#d39b5e"/>
-  <ellipse cx="354" cy="262" rx="20" ry="30" fill="#d39b5e"/>
-  <!-- kepala (tirus, rookie) -->
-  <path d="M256 120 C330 120 356 180 352 250 C348 330 306 380 256 380 C206 380 164 330 160 250 C156 180 182 120 256 120 Z" fill="#e0ac69"/>
-  <!-- rambut -->
-  <path d="M164 222 C150 140 215 98 268 104 C330 108 368 150 350 222 C338 188 318 168 292 164 C282 182 248 186 226 172 C204 182 180 196 164 222 Z" fill="#2b1b12"/>
-  <!-- alis ragu -->
-  <path d="M196 224 L232 214" stroke="#2b1b12" stroke-width="9" stroke-linecap="round"/>
-  <path d="M316 224 L280 214" stroke="#2b1b12" stroke-width="9" stroke-linecap="round"/>
-  <!-- mata -->
-  <ellipse cx="216" cy="258" rx="13" ry="16" fill="#111"/>
-  <ellipse cx="296" cy="258" rx="13" ry="16" fill="#111"/>
-  <circle cx="221" cy="252" r="4.5" fill="#fff"/>
-  <circle cx="301" cy="252" r="4.5" fill="#fff"/>
-  <!-- pipi -->
-  <ellipse cx="196" cy="300" rx="16" ry="9" fill="#f472b6" opacity="0.35"/>
-  <ellipse cx="316" cy="300" rx="16" ry="9" fill="#f472b6" opacity="0.35"/>
-  <!-- mulut ragu (miring sedikit) -->
-  <path d="M230 322 C246 330 268 326 284 316" stroke="#7a3b2a" stroke-width="8" fill="none" stroke-linecap="round"/>
-  <!-- tetes keringat -->
-  <path d="M346 196 C356 212 360 222 352 230 C344 236 334 228 338 218 Z" fill="#22d3ee"/>
+<defs><radialGradient id="bg" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="#1e1e35"/><stop offset="1" stop-color="#0b0b14"/></radialGradient></defs>
+<rect width="512" height="512" fill="url(#bg)"/>
+<circle cx="256" cy="250" r="205" fill="none" stroke="#22d3ee" stroke-width="10" opacity="0.35"/>
+<svg x="0" y="0" width="512" height="512" viewBox="40 6 120 120" overflow="hidden"><defs><radialGradient id="aura" cx="50%" cy="55%" r="50%"><stop offset="0" stop-color="#22d3ee" stop-opacity="0.55"></stop><stop offset="0.6" stop-color="#a3e635" stop-opacity="0.18"></stop><stop offset="1" stop-color="#22d3ee" stop-opacity="0"></stop></radialGradient></defs><ellipse cx="100" cy="270" rx="52" ry="6" fill="#000" opacity="0.35"></ellipse><g><path d="M 87 202 L 85 258" stroke="#e0ac69" stroke-width="9" stroke-linecap="round"></path><ellipse cx="81" cy="265" rx="12" ry="6" fill="#4b5563"></ellipse></g><g><path d="M 113 202 L 115 258" stroke="#e0ac69" stroke-width="9" stroke-linecap="round"></path><ellipse cx="119" cy="265" rx="12" ry="6" fill="#4b5563"></ellipse></g><g><path d="M 77 174 L 123 174 L 126 214 L 103 214 L 100 196 L 97 214 L 74 214 Z" fill="#374151"></path><rect x="91.7" y="74" width="16.6" height="28.200000000000003" rx="6" fill="rgb(193, 141, 74)"></rect><path d="M 77 94.2 Q 100 86.2 123 94.2 Q 131 98.2 129 112.2 L 118.5 138.2 Q 120 160.1 120 166 L 122 184 L 78 184 L 80 166 Q 80 160.1 81.5 138.2 L 71 112.2 Q 69 98.2 77 94.2 Z" fill="#22d3ee"></path><path d="M 90 90.2 Q 100 102.2 110 90.2" stroke="rgb(0, 165, 192)" stroke-width="3" fill="none" stroke-linecap="round"></path><g><path d="M 76 106.2 L 67.69 146.2 L 71.8 186.2" stroke="#e0ac69" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"></path><ellipse cx="71.4295" cy="128.2" rx="3.8" ry="4.34" transform="rotate(101.73625295460197 71.4295 128.2)" fill="#e0ac69"></ellipse><path d="M 76 106.2 L 72.5098 123" stroke="#22d3ee" stroke-width="12" stroke-linecap="round"></path><circle cx="71.8" cy="186.2" r="6" fill="#e0ac69"></circle></g><g><path d="M 124 106.2 L 132.31 146.2 L 128.2 186.2" stroke="#e0ac69" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"></path><ellipse cx="128.5705" cy="128.2" rx="3.8" ry="4.34" transform="rotate(78.26374704539803 128.5705 128.2)" fill="#e0ac69"></ellipse><path d="M 124 106.2 L 127.4902 123" stroke="#22d3ee" stroke-width="12" stroke-linecap="round"></path><circle cx="128.2" cy="186.2" r="6" fill="#e0ac69"></circle></g><g><ellipse cx="76" cy="58" rx="5" ry="7" fill="rgb(193, 141, 74)"></ellipse><ellipse cx="124" cy="58" rx="5" ry="7" fill="rgb(193, 141, 74)"></ellipse><ellipse cx="100" cy="56" rx="24" ry="26" fill="#e0ac69"></ellipse><path d="M 75 54 C 72 26 92 22 104 26 C 122 22 130 38 125 54 C 120 42 110 38 102 40 C 92 44 80 42 75 54 Z" fill="#2b1b12"></path><g><g><ellipse cx="91" cy="58" rx="3.4" ry="4" fill="#111"></ellipse><ellipse cx="109" cy="58" rx="3.4" ry="4" fill="#111"></ellipse><circle cx="92" cy="56.5" r="1.2" fill="#fff"></circle><circle cx="110" cy="56.5" r="1.2" fill="#fff"></circle></g><g stroke="#2b1b12" stroke-width="2.6" stroke-linecap="round" fill="none"><path d="M 85 49 L 96 45"></path><path d="M 115 49 L 104 45"></path></g><ellipse cx="85" cy="65" rx="4" ry="2.4" fill="#f472b6" opacity="0.3"></ellipse><ellipse cx="115" cy="65" rx="4" ry="2.4" fill="#f472b6" opacity="0.3"></ellipse><path d="M 94 71 q 4 -2 7 0 q 3 2 6 -1" stroke="#7a3b2a" stroke-width="2.2" fill="none" stroke-linecap="round"></path></g></g></g></svg>
 </svg>
