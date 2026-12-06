@@ -60,7 +60,7 @@ export function getMissions(plan: DayPlan, log: DayLog, profile: Profile): Missi
     add({
       id: 'main',
       title: `Misi utama: ${plan.title}`,
-      hint: 'Latihan hari ini',
+      hint: 'Ketuk untuk buka Mode Latihan',
       kind: 'check',
       baseXp: 50,
       done: log.mainMissionDone,

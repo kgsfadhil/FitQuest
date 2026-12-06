@@ -83,6 +83,7 @@ function DayView({ plan, log, profile, isPast }: { plan: DayPlan; log: DayLog; p
   const summary = summarizeDay(plan, log, profile);
   const [sheet, setSheet] = useState<{ id: MissionId; field: NumberField } | null>(null);
   const showToast = useUI((s) => s.showToast);
+  const setTab = useUI((s) => s.setTab);
   const pct = Math.round((summary.xp / summary.maxXp) * 100);
 
   const open = (m: Mission) => {
@@ -99,7 +100,10 @@ function DayView({ plan, log, profile, isPast }: { plan: DayPlan; log: DayLog; p
   };
 
   const toggle = async (m: Mission) => {
-    if (m.id === 'main') await updateDay(plan.date, { mainMissionDone: !log.mainMissionDone });
+    if (m.id === 'main') {
+      if (!plan.isRest) return setTab('latihan'); // misi latihan diselesaikan di Mode Latihan
+      await updateDay(plan.date, { mainMissionDone: !log.mainMissionDone });
+    }
     if (m.id === 'noSugar') await updateDay(plan.date, { noSugaryDrink: !log.noSugaryDrink });
     if (!m.done) showToast(`Misi selesai! +${m.baseXp} XP`);
   };

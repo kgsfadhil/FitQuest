@@ -1,3 +1,5 @@
+import type { SessionCode } from '../data/program';
+
 export interface Profile {
   characterName: string;
   startBodyType: 'kurus' | 'berisi';
@@ -34,6 +36,8 @@ export interface DayLog {
   noSugaryDrink: boolean;
   note?: string;
   streakFreezeUsed?: boolean;
+  /** Bagian sesi non-beban yang sudah selesai (CARDIO, HIIT, BEBAS). */
+  partsDone?: SessionCode[];
 }
 
 export interface SetLog {
