@@ -31,6 +31,7 @@ import { useNow } from '../lib/useNow';
 import { fmtNum, parseDecimal } from '../lib/format';
 import { unlockAudio } from '../lib/audio';
 import SwapSheet from '../components/SwapSheet';
+import ExerciseAnim from '../components/ExerciseAnim';
 
 type LiftCode = SetLog['session'];
 
@@ -67,8 +68,8 @@ function RestDay({ plan }: { plan: DayPlan }) {
   const showToast = useUI((s) => s.showToast);
   return (
     <Card className="text-center">
-      <div className="text-6xl">🌿</div>
-      <h2 className="mt-3 text-xl font-bold text-white">Hari Rest</h2>
+      <ExerciseAnim name={EXERCISES.REST[0].name} className="mx-auto h-32 w-full rounded-xl bg-bg" />
+      <h2 className="mt-3 text-xl font-bold text-white">Hari Rest 🌿</h2>
       <p className="mt-1 text-sm text-gray-400">Otot tumbuh saat istirahat. Misi hari ini: jalan santai 20 menit + peregangan 10 menit.</p>
       <button
         onClick={async () => {
@@ -244,6 +245,7 @@ function ExerciseCard(props: {
 
       {open && (
         <div className="border-t border-line px-3 pt-2 pb-3">
+          <ExerciseAnim name={ex.name} className="mb-2 h-44 w-full rounded-xl bg-bg" />
           {ex.tips && <p className="mb-2 text-sm text-gray-300">💡 {ex.tips}</p>}
           <button onClick={() => setSwapOpen(true)} className="mb-2 min-h-11 rounded-xl bg-bg px-3 text-sm font-semibold text-amber">
             🔄 Alat tidak ada? Ganti gerakan
@@ -452,6 +454,7 @@ function CardioCard({ part, date, swaps, done, onDone }: { part: SessionPart; da
       <div className="text-xs font-semibold uppercase tracking-wider text-neon">Cardio</div>
       <h3 className="text-lg font-bold text-white">{describePart(part)}</h3>
       <p className="text-sm text-gray-400">{ex.name}</p>
+      <ExerciseAnim name={ex.name} className="mt-2 h-32 w-full rounded-xl bg-bg" />
       <p className="mt-1 text-sm text-gray-300">💡 {ex.tips}</p>
       <SwapLink onClick={() => setSwapOpen(true)} />
       {swapOpen && <SwapSheet slot={EXERCISES.CARDIO[0]} swaps={swaps} onClose={() => setSwapOpen(false)} />}
@@ -508,6 +511,7 @@ function HiitCard({ date, swaps, done, onDone }: { date: string; swaps: Swaps; d
     <Card className={st.phase.kind === 'fast' && running ? 'ring-2 ring-pink' : ''}>
       <div className="text-xs font-semibold uppercase tracking-wider text-pink">HIIT</div>
       <h3 className="text-lg font-bold text-white">{ex.name}</h3>
+      <ExerciseAnim name={ex.name} className="mt-2 h-32 w-full rounded-xl bg-bg" />
       <p className="text-sm text-gray-400">
         {HIIT_ROUNDS} × (30 dtk cepat + 90 dtk pelan) · {ex.tips}
       </p>

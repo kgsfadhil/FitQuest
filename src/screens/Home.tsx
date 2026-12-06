@@ -11,6 +11,7 @@ import { emptyDayLog, type DayLog, type StoredProfile } from '../lib/types';
 import { EXERCISES, PROGRAM_DAYS } from '../data/program';
 import { fmtNum } from '../lib/format';
 import { resolveExercise, type Swaps } from '../lib/workout';
+import ExerciseAnim from '../components/ExerciseAnim';
 
 const MAX_BACKFILL_DAYS = 2;
 
@@ -206,12 +207,15 @@ function PlanCard({ plan, swaps }: { plan: DayPlan; swaps: Swaps }) {
               <div className="text-xs font-bold text-gray-400">{p.code}</div>
               <ul className="mt-1 divide-y divide-line rounded-xl bg-bg/60">
                 {EXERCISES[p.code].map((slot) => resolveExercise(slot, swaps)).map((e) => (
-                  <li key={e.name} className="px-3 py-2">
+                  <li key={e.name} className="flex items-center gap-3 px-2 py-2">
+                    <ExerciseAnim name={e.name} still className="h-12 w-16 shrink-0 rounded-lg bg-panel" />
+                    <div className="min-w-0 flex-1">
                     <div className="flex justify-between gap-2 text-sm">
                       <span className="font-semibold text-white">{e.name}</span>
                       <span className="shrink-0 text-gray-400">{e.sets ? `${e.sets} × ${e.reps}` : e.reps}</span>
                     </div>
                     {e.tips && <p className="text-xs text-gray-500">{e.tips}</p>}
+                    </div>
                   </li>
                 ))}
               </ul>

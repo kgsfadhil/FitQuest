@@ -3,6 +3,7 @@ import type { Exercise } from '../data/program';
 import { alternativesFor, type Swaps } from '../lib/workout';
 import { saveProfile } from '../lib/db';
 import { useUI } from '../lib/store';
+import ExerciseAnim from './ExerciseAnim';
 
 /** Pilih gerakan pengganti untuk satu slot. Pilihan diingat untuk sesi berikutnya. */
 export default function SwapSheet({ slot, swaps, onClose }: { slot: Exercise; swaps: Swaps; onClose: () => void }) {
@@ -30,8 +31,10 @@ export default function SwapSheet({ slot, swaps, onClose }: { slot: Exercise; sw
             <li key={o.name}>
               <button
                 onClick={() => pick(o.name, o.original)}
-                className={`w-full rounded-2xl px-3 py-2.5 text-left ${active ? 'bg-neon/15 ring-1 ring-neon' : 'bg-bg'}`}
+                className={`flex w-full items-center gap-3 rounded-2xl px-2 py-2 text-left ${active ? 'bg-neon/15 ring-1 ring-neon' : 'bg-bg'}`}
               >
+                <ExerciseAnim name={o.name} className="h-16 w-24 shrink-0 rounded-lg bg-panel" />
+                <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
                   <span className={`font-semibold ${active ? 'text-neon' : 'text-white'}`}>{o.name}</span>
                   {o.original && <span className="shrink-0 rounded-full bg-panel2 px-2 py-0.5 text-[10px] font-bold text-gray-400">PROGRAM</span>}
@@ -39,6 +42,7 @@ export default function SwapSheet({ slot, swaps, onClose }: { slot: Exercise; sw
                 <div className="text-xs text-gray-400">
                   {slot.sets ? `${slot.sets} × ${o.reps ?? slot.reps}` : (o.reps ?? slot.reps)}
                   {o.tips ? ` · ${o.tips}` : ''}
+                </div>
                 </div>
               </button>
             </li>

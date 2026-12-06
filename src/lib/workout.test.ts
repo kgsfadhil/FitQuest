@@ -104,3 +104,23 @@ describe('gerakan alternatif', () => {
     expect(swapped).toBe(base);
   });
 });
+
+import { animFor } from '../data/anims';
+import { poseAt, solve } from './figure';
+
+describe('animasi contoh gerakan', () => {
+  it('setiap gerakan program (kecuali olahraga bebas) dan semua alternatif punya animasi', () => {
+    const names = [
+      ...Object.entries(EXERCISES).filter(([k]) => k !== 'BEBAS').flatMap(([, v]) => v.map((e) => e.name)),
+      ...Object.values(ALTERNATIVES).flat().map((a) => a.name),
+    ];
+    names.forEach((n) => expect(animFor(n), n).toBeDefined());
+  });
+  it('pose bisa dihitung tanpa NaN di sepanjang siklus', () => {
+    const a = animFor('Goblet Squat / Leg Press')!;
+    for (let t = 0; t < 3; t += 0.37) {
+      const s = solve(poseAt(a, t));
+      Object.values(s).flat().forEach((v) => expect(Number.isFinite(v)).toBe(true));
+    }
+  });
+});
