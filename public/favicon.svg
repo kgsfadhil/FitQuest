@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="70%">
+      <stop offset="0" stop-color="#1e1e35"/>
+      <stop offset="1" stop-color="#0b0b14"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <circle cx="256" cy="270" r="200" fill="none" stroke="#22d3ee" stroke-width="10" opacity="0.35"/>
+  <!-- leher & kaos -->
+  <path d="M170 512 C175 440 210 410 256 410 C302 410 337 440 342 512 Z" fill="#22d3ee"/>
+  <rect x="232" y="350" width="48" height="70" rx="20" fill="#c98f52"/>
+  <!-- telinga -->
+  <ellipse cx="158" cy="262" rx="20" ry="30" fill="#d39b5e"/>
+  <ellipse cx="354" cy="262" rx="20" ry="30" fill="#d39b5e"/>
+  <!-- kepala (tirus, rookie) -->
+  <path d="M256 120 C330 120 356 180 352 250 C348 330 306 380 256 380 C206 380 164 330 160 250 C156 180 182 120 256 120 Z" fill="#e0ac69"/>
+  <!-- rambut -->
+  <path d="M164 222 C150 140 215 98 268 104 C330 108 368 150 350 222 C338 188 318 168 292 164 C282 182 248 186 226 172 C204 182 180 196 164 222 Z" fill="#2b1b12"/>
+  <!-- alis ragu -->
+  <path d="M196 224 L232 214" stroke="#2b1b12" stroke-width="9" stroke-linecap="round"/>
+  <path d="M316 224 L280 214" stroke="#2b1b12" stroke-width="9" stroke-linecap="round"/>
+  <!-- mata -->
+  <ellipse cx="216" cy="258" rx="13" ry="16" fill="#111"/>
+  <ellipse cx="296" cy="258" rx="13" ry="16" fill="#111"/>
+  <circle cx="221" cy="252" r="4.5" fill="#fff"/>
+  <circle cx="301" cy="252" r="4.5" fill="#fff"/>
+  <!-- pipi -->
+  <ellipse cx="196" cy="300" rx="16" ry="9" fill="#f472b6" opacity="0.35"/>
+  <ellipse cx="316" cy="300" rx="16" ry="9" fill="#f472b6" opacity="0.35"/>
+  <!-- mulut ragu (miring sedikit) -->
+  <path d="M230 322 C246 330 268 326 284 316" stroke="#7a3b2a" stroke-width="8" fill="none" stroke-linecap="round"/>
+  <!-- tetes keringat -->
+  <path d="M346 196 C356 212 360 222 352 230 C344 236 334 228 338 218 Z" fill="#22d3ee"/>
+</svg>

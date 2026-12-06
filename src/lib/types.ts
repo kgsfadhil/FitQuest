@@ -1,0 +1,60 @@
+export interface Profile {
+  characterName: string;
+  startBodyType: 'kurus' | 'berisi';
+  skinColor: string;
+  outfitColor: string;
+  equippedCosmetics: string[];
+  heightCm: number;
+  startWeightKg: number;
+  monthTargetKg: number;
+  finalTargetKg: number;
+  startDate: string; // 'YYYY-MM-DD'
+  kcalMin: number;
+  kcalMax: number;
+  proteinG: number;
+  waterMl: number;
+  sleepMinH: number;
+}
+
+export interface StoredProfile extends Profile {
+  id: 'me';
+  onboardedAt?: string;
+}
+
+export interface DayLog {
+  date: string; // 'YYYY-MM-DD', primary key
+  mainMissionDone: boolean;
+  steps?: number;
+  weightKg?: number;
+  waistCm?: number;
+  kcal?: number;
+  proteinG?: number;
+  waterMl: number;
+  sleepH?: number;
+  noSugaryDrink: boolean;
+  note?: string;
+  streakFreezeUsed?: boolean;
+}
+
+export interface SetLog {
+  id?: number;
+  date: string;
+  session: 'FBA' | 'FBB' | 'FBC' | 'UPPER' | 'LOWER' | 'CORE';
+  exercise: string;
+  setIndex: number;
+  weightKg?: number;
+  reps?: number;
+  done: boolean;
+}
+
+export interface SeenEvent {
+  id: string;
+  seenAt: string;
+}
+
+export const emptyDayLog = (date: string): DayLog => ({
+  date,
+  mainMissionDone: false,
+  waterMl: 0,
+  noSugaryDrink: false,
+});
