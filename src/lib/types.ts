@@ -18,6 +18,10 @@ export interface Profile {
   sleepMinH: number;
   /** Gerakan pengganti pilihan pengguna: nama gerakan asli → nama alternatif. */
   exerciseSwaps?: Record<string, string>;
+  /** Tempat latihan. 'home' = pakai versi rumah (tanpa alat / barang rumahan). */
+  trainAt?: 'gym' | 'home';
+  /** Pilihan gerakan saat Mode Rumah: slot → nama gerakan (atau nama slot = gerakan asli). */
+  homeSwaps?: Record<string, string>;
 }
 
 export interface StoredProfile extends Profile {

@@ -124,3 +124,31 @@ describe('animasi contoh gerakan', () => {
     }
   });
 });
+
+import { HOME_ALTERNATIVES, HOME_DEFAULTS } from '../data/home';
+import { swapsFor, homeAlternatives } from './workout';
+
+describe('Mode Rumah', () => {
+  const lifts = Object.values(EXERCISES).flat().filter((e) => e.sets);
+  it('setiap gerakan beban + cardio + HIIT punya versi rumah', () => {
+    [...lifts, EXERCISES.CARDIO[0], EXERCISES.HIIT[0]].forEach((e) => expect(homeAlternatives(e).length, e.name).toBeGreaterThan(0));
+  });
+  it('semua gerakan rumah punya animasi', () => {
+    Object.values(HOME_ALTERNATIVES).flat().forEach((a) => expect(animFor(a.name), a.name).toBeDefined());
+  });
+  it('mode rumah memakai default rumah, pilihan gym tidak ikut', () => {
+    const lat = EXERCISES.FBA.find((e) => e.name === 'Lat Pulldown')!;
+    const gym = { trainAt: 'gym' as const, exerciseSwaps: { 'Lat Pulldown': 'Pull-up negatif' } };
+    expect(resolveExercise(lat, swapsFor(gym)).name).toBe('Pull-up negatif');
+    const home = { ...gym, trainAt: 'home' as const };
+    const r = resolveExercise(lat, swapsFor(home));
+    expect(r.name).toBe(HOME_DEFAULTS['Lat Pulldown']);
+    expect(r.bodyweight).toBe(true);
+    // pilih gerakan asli program di mode rumah
+    expect(resolveExercise(lat, swapsFor({ ...home, homeSwaps: { 'Lat Pulldown': 'Lat Pulldown' } })).name).toBe('Lat Pulldown');
+  });
+  it('plank tetap plank di mode rumah', () => {
+    const plank = EXERCISES.FBA.find((e) => e.name === 'Plank')!;
+    expect(resolveExercise(plank, swapsFor({ trainAt: 'home' })).name).toBe('Plank');
+  });
+});

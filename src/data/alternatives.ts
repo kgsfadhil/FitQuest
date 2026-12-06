@@ -5,13 +5,15 @@ export interface Alternative {
   name: string;
   reps?: string;
   tips?: string;
+  /** Pakai berat badan sendiri (saran progresi: tambah repetisi, bukan beban). */
+  bw?: boolean;
 }
 
 const SQUAT_ALTS: Alternative[] = [
   { name: 'Smith Machine Squat', tips: 'Kaki sedikit di depan bar, turun sampai paha sejajar lantai' },
   { name: 'Hack Squat (mesin)', tips: 'Punggung menempel sandaran, lutut searah jari kaki' },
   { name: 'Bulgarian Split Squat (dumbbell)', reps: '10 per kaki', tips: 'Kaki belakang di bangku, badan tegak, turun lurus ke bawah' },
-  { name: 'Bodyweight Squat (tempo pelan)', reps: '15–20', tips: 'Tanpa alat: turun 3 detik, tahan 1 detik di bawah' },
+  { name: 'Bodyweight Squat (tempo pelan)', bw: true, reps: '15–20', tips: 'Tanpa alat: turun 3 detik, tahan 1 detik di bawah' },
 ];
 
 const LEG_PRESS_ALTS: Alternative[] = [
@@ -23,8 +25,8 @@ const LEG_PRESS_ALTS: Alternative[] = [
 
 const LAT_PULLDOWN_ALTS: Alternative[] = [
   { name: 'Assisted Pull-up (mesin)', tips: 'Pakai bantuan secukupnya supaya bisa 10–12 kali' },
-  { name: 'Pull-up negatif', reps: '5–8', tips: 'Lompat ke posisi atas, turun pelan 3–5 detik' },
-  { name: 'Inverted Row (bar / Smith)', tips: 'Badan lurus, tarik dada ke bar' },
+  { name: 'Pull-up negatif', bw: true, reps: '5–8', tips: 'Lompat ke posisi atas, turun pelan 3–5 detik' },
+  { name: 'Inverted Row (bar / Smith)', bw: true, tips: 'Badan lurus, tarik dada ke bar' },
   { name: 'Dumbbell Pullover', tips: 'Lengan sedikit ditekuk, rasakan tarikan di punggung samping' },
 ];
 
@@ -32,7 +34,7 @@ const ROW_ALTS: Alternative[] = [
   { name: 'One-arm Dumbbell Row', reps: '10–12 per sisi', tips: 'Tarik dumbbell ke arah pinggul' },
   { name: 'Machine Row (chest-supported)', tips: 'Dada menempel bantalan, tarik siku ke belakang' },
   { name: 'Barbell Bent-over Row', tips: 'Badan condong ±45°, punggung lurus' },
-  { name: 'Inverted Row (bar / Smith)', tips: 'Badan lurus, tarik dada ke bar' },
+  { name: 'Inverted Row (bar / Smith)', bw: true, tips: 'Badan lurus, tarik dada ke bar' },
 ];
 
 const DB_ROW_ALTS: Alternative[] = [
@@ -45,21 +47,21 @@ const BENCH_ALTS: Alternative[] = [
   { name: 'Barbell Bench Press', tips: 'Bar turun ke dada bawah, siku ±45°' },
   { name: 'Smith Machine Bench Press', tips: 'Turunkan pelan sampai dekat dada' },
   { name: 'Chest Press (mesin)', tips: 'Pegangan sejajar dada tengah' },
-  { name: 'Push-up', reps: '8–15', tips: 'Badan lurus. Terlalu berat? Tangan di bangku. Terlalu ringan? Kaki di bangku' },
+  { name: 'Push-up', bw: true, reps: '8–15', tips: 'Badan lurus. Terlalu berat? Tangan di bangku. Terlalu ringan? Kaki di bangku' },
 ];
 
 const INCLINE_ALTS: Alternative[] = [
   { name: 'Incline Barbell Press', tips: 'Bangku ±30°, bar turun ke dada atas' },
   { name: 'Incline Smith Machine Press', tips: 'Bangku ±30°' },
   { name: 'Incline Chest Press (mesin)', tips: 'Dorong ke atas-depan, jangan kunci siku' },
-  { name: 'Feet-elevated Push-up', reps: '8–15', tips: 'Kaki di bangku, badan lurus' },
+  { name: 'Feet-elevated Push-up', bw: true, reps: '8–15', tips: 'Kaki di bangku, badan lurus' },
 ];
 
 const SHOULDER_PRESS_ALTS: Alternative[] = [
   { name: 'Shoulder Press (mesin)', tips: 'Punggung menempel sandaran' },
   { name: 'Barbell Overhead Press (berdiri)', tips: 'Perut dan bokong dikencangkan, jangan melengkung' },
   { name: 'Arnold Press (dumbbell)', tips: 'Putar telapak dari menghadap badan ke depan saat mendorong' },
-  { name: 'Pike Push-up', reps: '8–12', tips: 'Tanpa alat: pinggul tinggi, kepala turun di antara tangan' },
+  { name: 'Pike Push-up', bw: true, reps: '8–12', tips: 'Tanpa alat: pinggul tinggi, kepala turun di antara tangan' },
 ];
 
 const RDL_DB_ALTS: Alternative[] = [
@@ -75,13 +77,13 @@ const RDL_ALTS: Alternative[] = [
 ];
 
 const PLANK_ALTS: Alternative[] = [
-  { name: 'Plank di lutut', tips: 'Versi lebih ringan: lutut di lantai, badan tetap lurus' },
-  { name: 'Hollow Hold', tips: 'Punggung bawah menempel lantai, kaki dan bahu sedikit terangkat' },
+  { name: 'Plank di lutut', bw: true, tips: 'Versi lebih ringan: lutut di lantai, badan tetap lurus' },
+  { name: 'Hollow Hold', bw: true, tips: 'Punggung bawah menempel lantai, kaki dan bahu sedikit terangkat' },
 ];
 
 const DEAD_BUG_ALTS: Alternative[] = [
-  { name: 'Bird Dog', tips: 'Posisi merangkak, julurkan tangan dan kaki berlawanan, tahan 1 detik' },
-  { name: 'Lying Leg Raise', reps: '10–12', tips: 'Punggung bawah tetap menempel, turunkan kaki pelan' },
+  { name: 'Bird Dog', bw: true, tips: 'Posisi merangkak, julurkan tangan dan kaki berlawanan, tahan 1 detik' },
+  { name: 'Lying Leg Raise', bw: true, reps: '10–12', tips: 'Punggung bawah tetap menempel, turunkan kaki pelan' },
 ];
 
 export const ALTERNATIVES: Record<string, Alternative[]> = {
@@ -97,9 +99,9 @@ export const ALTERNATIVES: Record<string, Alternative[]> = {
   'Incline Dumbbell Press': INCLINE_ALTS,
   'One-arm Dumbbell Row': DB_ROW_ALTS,
   'Walking Lunges': [
-    { name: 'Reverse Lunges (di tempat)', tips: 'Melangkah mundur, cocok kalau ruang sempit' },
+    { name: 'Reverse Lunges (di tempat)', bw: true, tips: 'Melangkah mundur, cocok kalau ruang sempit' },
     { name: 'Bulgarian Split Squat (dumbbell)', tips: 'Kaki belakang di bangku' },
-    { name: 'Step-up (bangku / box)', tips: 'Dorong lewat tumit kaki yang di atas' },
+    { name: 'Step-up (bangku / box)', bw: true, tips: 'Dorong lewat tumit kaki yang di atas' },
   ],
   'Dumbbell Shoulder Press (duduk)': SHOULDER_PRESS_ALTS,
   'Dead Bug': DEAD_BUG_ALTS,
@@ -118,7 +120,7 @@ export const ALTERNATIVES: Record<string, Alternative[]> = {
   'Triceps Pushdown': [
     { name: 'Overhead Dumbbell Triceps Extension', tips: 'Siku menunjuk ke atas, hanya lengan bawah yang bergerak' },
     { name: 'Dumbbell Skull Crusher', tips: 'Berbaring di bangku, turunkan dumbbell ke samping kepala' },
-    { name: 'Bench Dip', reps: '10–15', tips: 'Tangan di bangku, siku mengarah ke belakang' },
+    { name: 'Bench Dip', bw: true, reps: '10–15', tips: 'Tangan di bangku, siku mengarah ke belakang' },
   ],
   'Dumbbell Biceps Curl': [
     { name: 'Barbell / EZ-bar Curl', tips: 'Siku menempel badan' },
@@ -134,8 +136,8 @@ export const ALTERNATIVES: Record<string, Alternative[]> = {
   'Romanian Deadlift': RDL_ALTS,
   'Leg Curl (mesin)': [
     { name: 'Dumbbell Leg Curl (tengkurap di bangku)', tips: 'Jepit dumbbell di antara kaki, turunkan pelan' },
-    { name: 'Sliding Leg Curl (handuk)', reps: '10–12', tips: 'Berbaring, tumit di atas handuk di lantai licin, angkat pinggul lalu tarik tumit' },
-    { name: 'Single-leg Glute Bridge', reps: '12 per kaki', tips: 'Dorong lewat tumit, tahan 1 detik di atas' },
+    { name: 'Sliding Leg Curl (handuk)', bw: true, reps: '10–12', tips: 'Berbaring, tumit di atas handuk di lantai licin, angkat pinggul lalu tarik tumit' },
+    { name: 'Single-leg Glute Bridge', bw: true, reps: '12 per kaki', tips: 'Dorong lewat tumit, tahan 1 detik di atas' },
   ],
   'Calf Raise': [
     { name: 'Calf Raise di mesin Leg Press', tips: 'Ujung kaki di tepi bawah pijakan' },
@@ -144,8 +146,8 @@ export const ALTERNATIVES: Record<string, Alternative[]> = {
   ],
   // FBC
   'Assisted Pull-up / Lat Pulldown': [
-    { name: 'Pull-up negatif', reps: '5–8', tips: 'Turun pelan 3–5 detik' },
-    { name: 'Inverted Row (bar / Smith)', tips: 'Badan lurus, tarik dada ke bar' },
+    { name: 'Pull-up negatif', bw: true, reps: '5–8', tips: 'Turun pelan 3–5 detik' },
+    { name: 'Inverted Row (bar / Smith)', bw: true, tips: 'Badan lurus, tarik dada ke bar' },
     { name: 'Dumbbell Pullover', tips: 'Lengan sedikit ditekuk' },
   ],
   'Hip Thrust': [
@@ -164,7 +166,7 @@ export const ALTERNATIVES: Record<string, Alternative[]> = {
   ],
   // CORE
   'Side Plank': [
-    { name: 'Side Plank di lutut', tips: 'Versi lebih ringan' },
+    { name: 'Side Plank di lutut', bw: true, tips: 'Versi lebih ringan' },
     { name: 'Pallof Press (kabel / band)', reps: '10 per sisi', tips: 'Tahan badan agar tidak berputar' },
   ],
   // Cardio & HIIT

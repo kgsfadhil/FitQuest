@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import Header from '../components/Header';
 import Sheet from '../components/Sheet';
-import { db, lastSetsBefore, syncMainMission, updateDay, upsertSet } from '../lib/db';
+import { db, saveProfile, lastSetsBefore, syncMainMission, updateDay, upsertSet } from '../lib/db';
 import { useUI } from '../lib/store';
 import { diffDays, formatDateLong, formatDateShort } from '../lib/dates';
 import { describePart, getPlanForDate, type DayPlan } from '../lib/plan';
@@ -18,10 +18,12 @@ import {
   nextPhaseStart,
   parseTarget,
   resolveExercise,
+  swapsFor,
+  type TrainAt,
   type ResolvedExercise,
   type Swaps,
   partComplete,
-  PROGRESSION_TEXT,
+  progressionText,
   setsFor,
   shouldIncreaseWeight,
   summarizeSession,
@@ -46,6 +48,7 @@ export default function Workout({ profile }: { profile: StoredProfile }) {
     <div className="pb-6">
       <Header title="Latihan" subtitle={`${dayLabel} · ${formatDateLong(date)}`} />
       <div className="px-4">
+        {plan && !plan.isRest && <TrainAtToggle value={profile.trainAt ?? 'gym'} />}
         {!plan ? (
           <Card>
             <p className="text-center text-gray-300">Program belum mulai. Sampai jumpa {formatDateLong(profile.startDate)}!</p>
@@ -53,9 +56,41 @@ export default function Workout({ profile }: { profile: StoredProfile }) {
         ) : plan.isRest ? (
           <RestDay plan={plan} />
         ) : (
-          <Session plan={plan} swaps={profile.exerciseSwaps ?? {}} />
+          <Session plan={plan} swaps={swapsFor(profile)} />
         )}
       </div>
+    </div>
+  );
+}
+
+function TrainAtToggle({ value }: { value: TrainAt }) {
+  const showToast = useUI((s) => s.showToast);
+  const set = async (v: TrainAt) => {
+    if (v === value) return;
+    await saveProfile({ trainAt: v });
+    showToast(v === 'home' ? '🏠 Mode Rumah: gerakan diganti versi tanpa alat' : '🏋️ Mode Gym');
+  };
+  return (
+    <div className="mb-3">
+      <div className="grid grid-cols-2 gap-1 rounded-2xl bg-panel p-1">
+        {(
+          [
+            ['gym', '🏋️ Gym'],
+            ['home', '🏠 Rumah'],
+          ] as const
+        ).map(([v, label]) => (
+          <button
+            key={v}
+            onClick={() => set(v)}
+            className={`min-h-11 rounded-xl text-sm font-bold ${value === v ? 'bg-neon text-bg' : 'text-gray-400'}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {value === 'home' && (
+        <p className="mt-1.5 px-1 text-xs text-gray-400">Tanpa alat atau pakai barang rumah: ransel isi buku, botol air, galon, kursi, handuk.</p>
+      )}
     </div>
   );
 }
@@ -259,7 +294,7 @@ function ExerciseCard(props: {
           )}
           <div className="grid grid-cols-[2.5rem_1fr_1fr_3rem] items-center gap-2 px-1 pb-1 text-[11px] font-semibold uppercase tracking-wider text-gray-500">
             <span>Set</span>
-            <span>Beban (kg)</span>
+            <span>{ex.bodyweight ? 'Beban (opsional)' : 'Beban (kg)'}</span>
             <span>{target.unit === 'reps' ? 'Repetisi' : target.unit === 'dtk' ? 'Detik' : 'Meter'}</span>
             <span />
           </div>
@@ -277,7 +312,7 @@ function ExerciseCard(props: {
               />
             ))}
           </div>
-          {suggest && <p className="mt-3 rounded-xl bg-lime/10 px-3 py-2 text-sm font-semibold text-lime">📈 {PROGRESSION_TEXT}</p>}
+          {suggest && <p className="mt-3 rounded-xl bg-lime/10 px-3 py-2 text-sm font-semibold text-lime">📈 {progressionText(ex)}</p>}
         </div>
       )}
       {swapOpen && <SwapSheet slot={slotEx} swaps={swaps} onClose={() => setSwapOpen(false)} />}
@@ -617,10 +652,12 @@ function SummarySheet({ plan, sets, log, swaps, onClose }: { plan: DayPlan; sets
       )}
       {s.suggestions.length > 0 && (
         <div className="mt-3 rounded-xl bg-lime/10 px-3 py-2 text-sm text-lime">
-          <p className="font-semibold">📈 {PROGRESSION_TEXT}:</p>
+          <p className="font-semibold">📈 Siap naik level minggu depan:</p>
           <ul className="mt-1 list-disc pl-5">
             {s.suggestions.map((n) => (
-              <li key={n}>{n}</li>
+              <li key={n.name}>
+                <b>{n.name}</b>: {n.bodyweight ? 'tambah 2–3 repetisi atau variasi lebih berat' : 'naikkan beban 1–2,5 kg'}
+              </li>
             ))}
           </ul>
         </div>

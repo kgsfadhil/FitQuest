@@ -1,5 +1,6 @@
 import { EXERCISES, LIFT_SESSIONS, type Exercise, type SessionCode, type SessionPart } from '../data/program';
-import type { SetLog } from './types';
+import type { Profile, SetLog } from './types';
+import { BODYWEIGHT_PROGRAM, HOME_ALTERNATIVES, HOME_DEFAULTS } from '../data/home';
 import { ALTERNATIVES, type Alternative } from '../data/alternatives';
 import type { DayPlan } from './plan';
 
@@ -31,19 +32,40 @@ export const setsFor = (sets: SetLog[], session: SessionCode, slot: string) =>
 
 export type Swaps = Record<string, string>;
 
-export const alternativesFor = (ex: Exercise): Alternative[] => ALTERNATIVES[ex.name] ?? [];
+export const gymAlternatives = (ex: Exercise): Alternative[] => ALTERNATIVES[ex.name] ?? [];
+export const homeAlternatives = (ex: Exercise): Alternative[] => HOME_ALTERNATIVES[ex.name] ?? [];
+
+/** Semua pengganti (gym + rumah) tanpa duplikat nama. */
+export const alternativesFor = (ex: Exercise): Alternative[] => {
+  const seen = new Set<string>();
+  return [...homeAlternatives(ex), ...gymAlternatives(ex)].filter((a) => !seen.has(a.name) && seen.add(a.name));
+};
+
+export type TrainAt = 'gym' | 'home';
+
+/**
+ * Pilihan gerakan yang berlaku sesuai tempat latihan.
+ * Mode Rumah: default versi rumah, bisa diganti per gerakan (disimpan terpisah dari pilihan gym).
+ * Nilai = nama slot sendiri berarti pakai gerakan asli program.
+ */
+export function swapsFor(p: Pick<Profile, 'trainAt' | 'exerciseSwaps' | 'homeSwaps'>): Swaps {
+  if (p.trainAt === 'home') return { ...HOME_DEFAULTS, ...(p.homeSwaps ?? {}) };
+  return p.exerciseSwaps ?? {};
+}
 
 export interface ResolvedExercise extends Exercise {
   /** Nama gerakan asli di program. */
   slot: string;
   swapped: boolean;
+  /** Berat badan sendiri: progresi lewat repetisi/variasi, bukan beban. */
+  bodyweight: boolean;
 }
 
 /** Gerakan yang dipakai untuk slot ini, sesuai pilihan alternatif pengguna. */
 export function resolveExercise(ex: Exercise, swaps: Swaps = {}): ResolvedExercise {
   const alt = alternativesFor(ex).find((a) => a.name === swaps[ex.name]);
-  if (!alt) return { ...ex, slot: ex.name, swapped: false };
-  return { ...ex, name: alt.name, reps: alt.reps ?? ex.reps, tips: alt.tips ?? ex.tips, slot: ex.name, swapped: true };
+  if (!alt) return { ...ex, slot: ex.name, swapped: false, bodyweight: BODYWEIGHT_PROGRAM.has(ex.name) };
+  return { ...ex, name: alt.name, reps: alt.reps ?? ex.reps, tips: alt.tips ?? ex.tips, slot: ex.name, swapped: true, bodyweight: !!alt.bw };
 }
 
 export function exerciseComplete(ex: Exercise, session: SessionCode, sets: SetLog[]): boolean {
@@ -75,19 +97,21 @@ export function shouldIncreaseWeight(ex: Exercise, session: SessionCode, sets: S
 }
 
 export const PROGRESSION_TEXT = 'Naikkan beban 1–2,5 kg minggu depan';
+export const PROGRESSION_TEXT_BW = 'Tambah 2–3 repetisi atau pakai variasi yang lebih berat minggu depan';
+export const progressionText = (r: { bodyweight: boolean }) => (r.bodyweight ? PROGRESSION_TEXT_BW : PROGRESSION_TEXT);
 
 export interface SessionSummary {
   setsDone: number;
   setsTotal: number;
   volumeKg: number;
-  suggestions: string[];
+  suggestions: { name: string; bodyweight: boolean }[];
 }
 
 export function summarizeSession(plan: DayPlan, sets: SetLog[], swaps: Swaps = {}): SessionSummary {
   let setsDone = 0;
   let setsTotal = 0;
   let volumeKg = 0;
-  const suggestions: string[] = [];
+  const suggestions: SessionSummary['suggestions'] = [];
   for (const p of plan.parts) {
     if (!isLiftPart(p)) continue;
     for (const ex of EXERCISES[p.code]) {
@@ -99,7 +123,7 @@ export function summarizeSession(plan: DayPlan, sets: SetLog[], swaps: Swaps = {
         setsDone++;
         if (unit === 'reps' && s.weightKg && s.reps) volumeKg += s.weightKg * s.reps;
       }
-      if (shouldIncreaseWeight(ex, p.code, sets, swaps)) suggestions.push(r.name);
+      if (shouldIncreaseWeight(ex, p.code, sets, swaps)) suggestions.push({ name: r.name, bodyweight: r.bodyweight });
     }
   }
   return { setsDone, setsTotal, volumeKg: Math.round(volumeKg * 10) / 10, suggestions };

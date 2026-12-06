@@ -10,7 +10,7 @@ import { summarizeDay, WATER_GLASS_ML, type Mission, type MissionId } from '../l
 import { emptyDayLog, type DayLog, type StoredProfile } from '../lib/types';
 import { EXERCISES, PROGRAM_DAYS } from '../data/program';
 import { fmtNum } from '../lib/format';
-import { resolveExercise, type Swaps } from '../lib/workout';
+import { resolveExercise, swapsFor, type Swaps } from '../lib/workout';
 import ExerciseAnim from '../components/ExerciseAnim';
 import HeroCard from '../components/HeroCard';
 import { useGame } from '../lib/GameContext';
@@ -160,7 +160,7 @@ function DayView({ plan, log, profile }: { plan: DayPlan; log: DayLog; profile: 
 
   return (
     <>
-      <PlanCard plan={plan} swaps={profile.exerciseSwaps ?? {}} />
+      <PlanCard plan={plan} swaps={swapsFor(profile)} />
 
       <h2 className="mt-5 mb-2 px-1 text-sm font-bold uppercase tracking-wider text-gray-400">Misi</h2>
       <ul className="space-y-2">
