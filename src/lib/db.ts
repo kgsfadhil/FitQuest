@@ -100,7 +100,7 @@ export async function syncMainMission(plan: DayPlan): Promise<boolean> {
     const log = (await db.days.get(plan.date)) ?? emptyDayLog(plan.date);
     if (log.mainMissionDone) return false;
     const sets = await db.sets.where('date').equals(plan.date).toArray();
-    if (!sessionComplete(plan, sets, log.partsDone ?? [])) return false;
+    if (!sessionComplete(plan, sets, log.partsDone ?? [], log.extraParts ?? [])) return false;
     await db.days.put({ ...log, mainMissionDone: true });
     return true;
   });

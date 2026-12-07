@@ -80,10 +80,20 @@ export function partComplete(p: SessionPart, sets: SetLog[], partsDone: string[]
   return partsDone.includes(p.code);
 }
 
-/** Misi utama latihan selesai kalau semua bagian sesi selesai. */
-export function sessionComplete(plan: DayPlan, sets: SetLog[], partsDone: string[]): boolean {
+/** Sesi yang bisa ditambahkan di luar jadwal. */
+export const EXTRA_CHOICES: SessionCode[] = ['FBA', 'FBB', 'FBC', 'UPPER', 'LOWER', 'CORE', 'CARDIO', 'HIIT', 'BEBAS'];
+
+export const extraPart = (code: SessionCode): SessionPart =>
+  code === 'CARDIO' || code === 'BEBAS' ? { code, minutes: 30 } : { code };
+
+/**
+ * Misi utama latihan selesai kalau semua bagian jadwal selesai, ATAU (di luar hari rest)
+ * ada satu sesi beban tambahan yang lengkap — dihitung sebagai sesi pengganti.
+ */
+export function sessionComplete(plan: DayPlan, sets: SetLog[], partsDone: string[], extras: SessionCode[] = []): boolean {
   if (plan.isRest) return false;
-  return plan.parts.every((p) => partComplete(p, sets, partsDone));
+  if (plan.parts.every((p) => partComplete(p, sets, partsDone))) return true;
+  return extras.some((c) => LIFT_SESSIONS.includes(c) && partComplete(extraPart(c), sets, partsDone));
 }
 
 /** Saran progresi: semua set mencapai batas atas repetisi. Hanya untuk gerakan berbasis repetisi. */

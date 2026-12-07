@@ -7,7 +7,7 @@ import { useUI } from '../lib/store';
 import { diffDays, formatDateLong, formatDateShort } from '../lib/dates';
 import { describePart, getPlanForDate, type DayPlan } from '../lib/plan';
 import { emptyDayLog, type DayLog, type SetLog, type StoredProfile } from '../lib/types';
-import { EXERCISES, type Exercise, type SessionCode, type SessionPart } from '../data/program';
+import { EXERCISES, LIFT_SESSIONS, type Exercise, type SessionCode, type SessionPart } from '../data/program';
 import {
   exerciseComplete,
   fmtClock,
@@ -19,6 +19,8 @@ import {
   parseTarget,
   resolveExercise,
   swapsFor,
+  EXTRA_CHOICES,
+  extraPart,
   type TrainAt,
   type ResolvedExercise,
   type Swaps,
@@ -54,7 +56,10 @@ export default function Workout({ profile }: { profile: StoredProfile }) {
             <p className="text-center text-gray-300">Program belum mulai. Sampai jumpa {formatDateLong(profile.startDate)}!</p>
           </Card>
         ) : plan.isRest ? (
-          <RestDay plan={plan} />
+          <>
+            <RestDay plan={plan} />
+            <Session plan={plan} swaps={swapsFor(profile)} extrasOnly />
+          </>
         ) : (
           <Session plan={plan} swaps={swapsFor(profile)} />
         )}
@@ -121,14 +126,23 @@ function RestDay({ plan }: { plan: DayPlan }) {
   );
 }
 
-function Session({ plan, swaps }: { plan: DayPlan; swaps: Swaps }) {
+function Session({ plan, swaps, extrasOnly = false }: { plan: DayPlan; swaps: Swaps; extrasOnly?: boolean }) {
   const date = plan.date;
   const celebrate = useCelebrate((s) => s.celebrate);
   const log = useLiveQuery(() => db.days.get(date).then((d) => d ?? emptyDayLog(date)), [date]);
   const sets = useLiveQuery(() => db.sets.where('date').equals(date).toArray(), [date]);
+  const extras = useMemo(() => log?.extraParts ?? [], [log]);
+  // Bagian yang tampil: jadwal (kecuali hari rest) + sesi tambahan
+  const parts = useMemo(
+    () => [
+      ...(extrasOnly ? [] : plan.parts.map((p) => ({ p, extra: false }))),
+      ...extras.map((c) => ({ p: extraPart(c), extra: true })),
+    ],
+    [plan, extras, extrasOnly],
+  );
   const exerciseNames = useMemo(
-    () => [...new Set(plan.parts.filter(isLiftPart).flatMap((p) => EXERCISES[p.code].map((e) => resolveExercise(e, swaps).name)))],
-    [plan, swaps],
+    () => [...new Set(parts.map((x) => x.p).filter(isLiftPart).flatMap((p) => EXERCISES[p.code].map((e) => resolveExercise(e, swaps).name)))],
+    [parts, swaps],
   );
   const last = useLiveQuery(
     async () => Object.fromEntries(await Promise.all(exerciseNames.map(async (n) => [n, await lastSetsBefore(n, date)] as const))),
@@ -136,12 +150,13 @@ function Session({ plan, swaps }: { plan: DayPlan; swaps: Swaps }) {
   );
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [openKey, setOpenKey] = useState<string | null | undefined>(undefined);
+  const [addOpen, setAddOpen] = useState(false);
 
   if (!log || !sets || !last) return null;
   const partsDone = log.partsDone ?? [];
 
   // Gerakan yang terbuka: default gerakan pertama yang belum selesai
-  const allEx = plan.parts.filter(isLiftPart).flatMap((p) => EXERCISES[p.code].map((ex) => ({ p, ex, key: `${p.code}:${ex.name}` })));
+  const allEx = parts.map((x) => x.p).filter(isLiftPart).flatMap((p) => EXERCISES[p.code].map((ex) => ({ p, ex, key: `${p.code}:${ex.name}` })));
   const firstIncomplete = allEx.find(({ p, ex }) => !exerciseComplete(ex, p.code, sets))?.key ?? null;
   const currentOpen = openKey === undefined ? firstIncomplete : openKey;
 
@@ -164,15 +179,29 @@ function Session({ plan, swaps }: { plan: DayPlan; swaps: Swaps }) {
     setOpenKey(next?.key ?? null);
   };
 
+  const addExtra = async (code: SessionCode) => {
+    await updateDay(date, { extraParts: [...new Set([...extras, code])] });
+    setAddOpen(false);
+    if (LIFT_SESSIONS.includes(code)) setOpenKey(`${code}:${EXERCISES[code][0].name}`);
+  };
+
+  const removeExtra = async (code: SessionCode) => {
+    await updateDay(date, { extraParts: extras.filter((c) => c !== code), partsDone: partsDone.filter((c) => c !== code || plan.parts.some((p) => p.code === c)) });
+  };
+
   const finishSession = () => {
     const { watches, pauseWatch, clearRest } = useTimers.getState();
-    plan.parts.forEach((p) => watches[watchKey(date, p.code)] && pauseWatch(watchKey(date, p.code)));
+    parts.map((x) => x.p).forEach((p) => watches[watchKey(date, p.code)] && pauseWatch(watchKey(date, p.code)));
     clearRest();
     setSummaryOpen(true);
   };
 
+  const effectivePlan: DayPlan = { ...plan, parts: parts.map((x) => x.p) };
+  const taken = new Set([...plan.parts.map((p) => p.code), ...extras]);
+
   return (
     <>
+      {!extrasOnly && (
       <div className="mb-3 rounded-3xl border border-line bg-panel2 p-4">
         <div className="text-xs font-semibold uppercase tracking-wider text-pink">Hari ke-{plan.programDay}</div>
         <h2 className="text-xl font-bold text-white">{plan.title}</h2>
@@ -189,12 +218,23 @@ function Session({ plan, swaps }: { plan: DayPlan; swaps: Swaps }) {
         </div>
         {log.mainMissionDone && <p className="mt-2 text-sm font-semibold text-lime">🏆 Misi utama selesai (+50 XP)</p>}
       </div>
+      )}
 
-      {plan.parts.map((p, i) => (
+      {parts.map(({ p, extra }, i) => (
         <section key={i} className="mb-4">
+          {extra && (
+            <div className="mb-2 flex items-center justify-between px-1">
+              <span className="rounded-full bg-amber/15 px-2.5 py-1 text-xs font-bold text-amber">➕ Sesi tambahan: {describePart(p)}</span>
+              {!partHasProgress(p, sets, partsDone) && (
+                <button onClick={() => removeExtra(p.code)} className="min-h-11 px-2 text-xs font-semibold text-gray-500">
+                  Hapus
+                </button>
+              )}
+            </div>
+          )}
           {isLiftPart(p) ? (
             <>
-              <h3 className="mb-2 px-1 text-sm font-bold uppercase tracking-wider text-gray-400">Sesi {p.code}</h3>
+              {!extra && <h3 className="mb-2 px-1 text-sm font-bold uppercase tracking-wider text-gray-400">Sesi {p.code}</h3>}
               <div className="space-y-2">
                 {EXERCISES[p.code].map((ex) => {
                   const key = `${p.code}:${ex.name}`;
@@ -227,13 +267,59 @@ function Session({ plan, swaps }: { plan: DayPlan; swaps: Swaps }) {
         </section>
       ))}
 
-      <button onClick={finishSession} className="mt-2 min-h-14 w-full rounded-2xl bg-neon text-lg font-extrabold text-bg glow">
-        Selesaikan Sesi
+ <button
+        onClick={() => setAddOpen(true)}
+        className={`min-h-12 w-full rounded-2xl border border-dashed border-line text-sm font-semibold text-gray-300 ${extrasOnly ? 'mt-3' : 'mb-3'}`}
+      >
+        ➕ Tambah sesi latihan (di luar jadwal)
       </button>
 
-      {summaryOpen && <SummarySheet plan={plan} sets={sets} log={log} swaps={swaps} onClose={() => setSummaryOpen(false)} />}
+      {parts.length > 0 && (
+        <button onClick={finishSession} className="mt-2 min-h-14 w-full rounded-2xl bg-neon text-lg font-extrabold text-bg glow">
+          Selesaikan Sesi
+        </button>
+      )}
+
+      {addOpen && (
+        <Sheet onClose={() => setAddOpen(false)}>
+          <h2 className="text-lg font-bold text-white">Tambah sesi latihan</h2>
+          <p className="mt-0.5 text-sm text-gray-400">
+            {plan.isRest
+              ? 'Hari ini jadwal rest. Latihan tetap bisa dicatat untuk riwayat, tapi tidak dapat XP. Istirahat juga bagian dari latihan 🌿'
+              : 'Latihan di luar jadwal? Catat di sini. Satu sesi beban tambahan yang lengkap juga dihitung sebagai misi utama hari ini.'}
+          </p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            {EXTRA_CHOICES.filter((c) => !taken.has(c)).map((c) => (
+              <button key={c} onClick={() => addExtra(c)} className="min-h-16 rounded-2xl bg-bg px-3 py-2 text-left">
+                <div className="font-bold text-white">{c === 'BEBAS' ? 'Olahraga bebas' : c === 'CARDIO' ? 'Cardio' : `Sesi ${c}`}</div>
+                <div className="text-xs text-gray-400">{EXTRA_DESC[c]}</div>
+              </button>
+            ))}
+          </div>
+        </Sheet>
+      )}
+
+      {summaryOpen && <SummarySheet plan={effectivePlan} sets={sets} log={log} swaps={swaps} onClose={() => setSummaryOpen(false)} />}
     </>
   );
+}
+
+const EXTRA_DESC: Partial<Record<SessionCode, string>> = {
+  FBA: 'Full body A · squat, pulldown, bench',
+  FBB: 'Full body B · leg press, incline, row',
+  FBC: 'Full body C · pull-up, hip thrust',
+  UPPER: 'Badan atas · dada, punggung, bahu, lengan',
+  LOWER: 'Badan bawah · squat, RDL, leg curl',
+  CORE: 'Perut · plank, dead bug',
+  CARDIO: 'Lari, jalan cepat, sepeda (30 menit)',
+  HIIT: 'Interval 8 putaran',
+  BEBAS: 'Renang, futsal, badminton, dll.',
+};
+
+/** Ada set yang sudah dicentang atau bagian sudah ditandai selesai. */
+function partHasProgress(p: SessionPart, sets: SetLog[], partsDone: string[]): boolean {
+  if (isLiftPart(p)) return sets.some((s) => s.session === p.code && s.done);
+  return partsDone.includes(p.code);
 }
 
 // ---------- Gerakan beban ----------

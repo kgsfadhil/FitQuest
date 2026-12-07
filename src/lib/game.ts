@@ -208,8 +208,9 @@ export function computeGame(profile: Profile, days: DayLog[], sets: SetLog[], to
     if (log.mainMissionDone && !plan.isRest) {
       sessions++;
       earn('first', date);
-      if (isLiftPlan(plan)) liftDays++;
-      if (isCardioPlan(plan)) cardioDays++;
+      const extras = log.extraParts ?? [];
+      if (isLiftPlan(plan) || extras.some((c) => LIFT_SESSIONS.includes(c))) liftDays++;
+      if (isCardioPlan(plan) || extras.some((c) => c === 'CARDIO' || c === 'HIIT')) cardioDays++;
     }
     if (done('steps')) stepDays++;
     habitPoints += ['protein', 'kcal', 'water', 'sleep', 'noSugar'].filter(done).length;

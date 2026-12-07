@@ -44,6 +44,8 @@ export interface DayLog {
   streakFreezeUsed?: boolean;
   /** Bagian sesi non-beban yang sudah selesai (CARDIO, HIIT, BEBAS). */
   partsDone?: SessionCode[];
+  /** Sesi tambahan di luar jadwal (misalnya nge-gym di hari cardio). */
+  extraParts?: SessionCode[];
 }
 
 export interface SetLog {

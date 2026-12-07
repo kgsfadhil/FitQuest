@@ -152,3 +152,19 @@ describe('Mode Rumah', () => {
     expect(resolveExercise(plank, swapsFor({ trainAt: 'home' })).name).toBe('Plank');
   });
 });
+
+describe('sesi tambahan', () => {
+  const full = (session: SetLog['session']): SetLog[] =>
+    EXERCISES[session].flatMap((ex) => Array.from({ length: ex.sets ?? 0 }, (_, i) => ({ date: 'x', session, exercise: ex.name, setIndex: i, reps: 10, done: true })));
+  it('sesi beban tambahan yang lengkap menyelesaikan misi utama di hari cardio', () => {
+    const plan = getPlanForDate(DEFAULT_PROFILE.startDate, '2026-12-07')!; // CARDIO 30 menit
+    expect(sessionComplete(plan, full('FBB'), [], [])).toBe(false);
+    expect(sessionComplete(plan, full('FBB'), [], ['FBB'])).toBe(true);
+    expect(sessionComplete(plan, full('FBB').slice(1), [], ['FBB'])).toBe(false);
+    expect(sessionComplete(plan, [], ['CARDIO'], [])).toBe(true);
+  });
+  it('hari rest: sesi tambahan tidak menghitung misi utama', () => {
+    const rest = getPlanForDate(DEFAULT_PROFILE.startDate, '2026-12-11')!;
+    expect(sessionComplete(rest, full('FBA'), [], ['FBA'])).toBe(false);
+  });
+});
